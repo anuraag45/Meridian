@@ -21,7 +21,7 @@ from meridian.persistence.store import (
     get_history,
     save_review,
 )
-from meridian.review.llm_reviewer import Verdict
+from meridian.review.llm_reviewer import Verdict, ScoredIssue
 
 
 # ---------------------------------------------------------------------------
@@ -42,6 +42,7 @@ class TestPersistenceStore:
             status="approved",
             summary="Code looks great and tests pass cleanly.",
             issues=[],
+            overall_severity="none",
         )
         missing_artifacts = ["walkthrough.md"]
 
@@ -61,13 +62,14 @@ class TestPersistenceStore:
         assert record.summary == "Code looks great and tests pass cleanly."
         assert record.issues == []
         assert record.missing_artifacts == ["walkthrough.md"]
+        assert record.overall_severity == "none"
         assert record.timestamp is not None
         assert isinstance(record.id, int)
 
     def test_get_history_with_no_filter_returns_all(self, db_path):
         """get_history without conversation_id returns all records."""
-        v1 = Verdict(status="approved", summary="S1", issues=[])
-        v2 = Verdict(status="rejected", summary="S2", issues=["issue1"])
+        v1 = Verdict(status="approved", summary="S1", issues=[], overall_severity="none")
+        v2 = Verdict(status="rejected", summary="S2", issues=[ScoredIssue("issue1", "critical")], overall_severity="critical")
 
         save_review("conv-1", v1, [], db_path=db_path)
         save_review("conv-2", v2, ["task.md"], db_path=db_path)
@@ -79,8 +81,8 @@ class TestPersistenceStore:
 
     def test_get_history_filtered_by_conversation_id(self, db_path):
         """get_history filters by conversation_id when specified."""
-        v1 = Verdict(status="approved", summary="S1", issues=[])
-        v2 = Verdict(status="rejected", summary="S2", issues=["issue1"])
+        v1 = Verdict(status="approved", summary="S1", issues=[], overall_severity="none")
+        v2 = Verdict(status="rejected", summary="S2", issues=[ScoredIssue("issue1", "critical")], overall_severity="critical")
 
         save_review("conv-match", v1, [], db_path=db_path)
         save_review("conv-other", v2, [], db_path=db_path)
@@ -91,7 +93,7 @@ class TestPersistenceStore:
 
     def test_get_history_with_limit(self, db_path):
         """get_history respects limit parameter."""
-        v = Verdict(status="approved", summary="S", issues=[])
+        v = Verdict(status="approved", summary="S", issues=[], overall_severity="none")
         save_review("c1", v, [], db_path=db_path)
         save_review("c2", v, [], db_path=db_path)
         save_review("c3", v, [], db_path=db_path)
@@ -103,7 +105,7 @@ class TestPersistenceStore:
         """Records are returned in descending order of timestamp."""
         # Using a small sleep or mocking timestamp is not needed since datetime.now(timezone.utc).isoformat()
         # naturally preserves real execution order as we execute sequentially.
-        v = Verdict(status="approved", summary="S", issues=[])
+        v = Verdict(status="approved", summary="S", issues=[], overall_severity="none")
         save_review("conv-oldest", v, [], db_path=db_path)
         save_review("conv-middle", v, [], db_path=db_path)
         save_review("conv-newest", v, [], db_path=db_path)
@@ -132,7 +134,7 @@ class TestPersistenceStore:
 
     def test_save_review_swallows_db_error_and_prints_warning(self, capsys):
         """save_review should catch exceptions, print a warning to stderr, and never propagate."""
-        verdict = Verdict(status="approved", summary="OK", issues=[])
+        verdict = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
 
         # Mock sqlite3.connect to raise a DB error.
         with patch("sqlite3.connect", side_effect=sqlite3.Error("Mocked Connection Error")):
@@ -155,10 +157,9 @@ class TestPersistenceStore:
         assert "Warning: could not read review history" in captured.err
         assert "Mocked Read Error" in captured.err
 
-
     def test_empty_lists_round_trip_successfully(self, db_path):
         """Empty lists for issues and missing_artifacts are saved and loaded correctly."""
-        verdict = Verdict(status="approved", summary="S", issues=[])
+        verdict = Verdict(status="approved", summary="S", issues=[], overall_severity="none")
         save_review("conv-empty", verdict, [], db_path=db_path)
 
         records = get_history(db_path=db_path)
@@ -166,3 +167,142 @@ class TestPersistenceStore:
         record = records[0]
         assert record.issues == []
         assert record.missing_artifacts == []
+        assert record.overall_severity == "none"
+
+    def test_mixed_severity_round_trip(self, db_path):
+        """d) Full round-trip: mixed-severity ScoredIssues and overall_severity survive intact."""
+        verdict = Verdict(
+            status="changes_requested",
+            summary="Review summary",
+            issues=[
+                ScoredIssue("Issue 1", "critical"),
+                ScoredIssue("Issue 2", "minor"),
+            ],
+            overall_severity="critical",
+        )
+        save_review("conv-mixed", verdict, ["task.md"], db_path=db_path)
+
+        records = get_history(db_path=db_path)
+        assert len(records) == 1
+        record = records[0]
+        assert record.overall_severity == "critical"
+        assert len(record.issues) == 2
+        assert record.issues[0] == {"text": "Issue 1", "severity": "critical"}
+        assert record.issues[1] == {"text": "Issue 2", "severity": "minor"}
+        assert record.missing_artifacts == ["task.md"]
+
+    def test_defensive_migration_check(self, db_path):
+        """e) Create database with OLD schema, check ALTER TABLE columns & string-to-dict migration."""
+        # Create OLD schema database
+        conn = sqlite3.connect(db_path)
+        conn.execute("""
+            CREATE TABLE reviews (
+                id                INTEGER PRIMARY KEY AUTOINCREMENT,
+                conversation_id   TEXT NOT NULL,
+                timestamp         TEXT NOT NULL,
+                status            TEXT NOT NULL,
+                summary           TEXT NOT NULL,
+                issues            TEXT NOT NULL,
+                missing_artifacts TEXT NOT NULL
+            )
+        """)
+        # Insert a record with issues stored as list[str]
+        conn.execute("""
+            INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, ("conv-old", "2026-07-06T10:00:00+00:00", "approved", "Old summary", '["old issue 1", "old issue 2"]', '[]'))
+        conn.commit()
+        conn.close()
+
+        # Running save_review should trigger _ensure_db, run ALTER TABLE and data migration
+        verdict = Verdict(status="approved", summary="S", issues=[], overall_severity="none")
+        save_review("conv-new", verdict, [], db_path=db_path)
+
+        # Retrieve history and verify migration results
+        records = get_history(db_path=db_path)
+        # Should contain both records
+        assert len(records) == 2
+
+        # Record "conv-new" (index 0 because ordered DESC by timestamp, or let's verify by conversation_id)
+        conv_map = {r.conversation_id: r for r in records}
+        
+        # New record should have overall_severity == "none"
+        assert conv_map["conv-new"].overall_severity == "none"
+        assert conv_map["conv-new"].issues == []
+
+        # Old record should have overall_severity == "moderate" (default)
+        assert conv_map["conv-old"].overall_severity == "moderate"
+        # Issues must be converted to list[dict]
+        assert conv_map["conv-old"].issues == [
+            {"text": "old issue 1", "severity": "moderate"},
+            {"text": "old issue 2", "severity": "moderate"},
+        ]
+
+    def test_get_history_triggers_migration_on_old_schema_database(self, db_path):
+        """Calling get_history() first on an old-schema database triggers migration and returns records."""
+        # Create OLD schema database directly (missing overall_severity column)
+        conn = sqlite3.connect(db_path)
+        conn.execute("""
+            CREATE TABLE reviews (
+                id                INTEGER PRIMARY KEY AUTOINCREMENT,
+                conversation_id   TEXT NOT NULL,
+                timestamp         TEXT NOT NULL,
+                status            TEXT NOT NULL,
+                summary           TEXT NOT NULL,
+                issues            TEXT NOT NULL,
+                missing_artifacts TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, ("conv-old-first", "2026-07-06T10:00:00+00:00", "approved", "Old summary", '["issue 1"]', '[]'))
+        conn.commit()
+        conn.close()
+
+        # Call get_history FIRST (without calling save_review)
+        records = get_history(db_path=db_path)
+
+        assert len(records) == 1
+        record = records[0]
+        assert record.conversation_id == "conv-old-first"
+        assert record.overall_severity == "moderate"
+        assert record.issues == [{"text": "issue 1", "severity": "moderate"}]
+
+    def test_get_history_skips_corrupt_row_and_warns(self, db_path, capsys):
+        """get_history skips rows with malformed JSON and prints a warning for that row id."""
+        # Create schema and insert one valid row and one corrupt row
+        conn = sqlite3.connect(db_path)
+        conn.execute("""
+            CREATE TABLE reviews (
+                id                INTEGER PRIMARY KEY AUTOINCREMENT,
+                conversation_id   TEXT NOT NULL,
+                timestamp         TEXT NOT NULL,
+                status            TEXT NOT NULL,
+                summary           TEXT NOT NULL,
+                issues            TEXT NOT NULL,
+                missing_artifacts TEXT NOT NULL,
+                overall_severity  TEXT NOT NULL
+            )
+        """)
+        # Row 1: Valid JSON
+        conn.execute("""
+            INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, ("conv-valid", "2026-07-27T10:00:00+00:00", "approved", "Valid summary", '[]', '[]', "none"))
+
+        # Row 2: Corrupt JSON in issues column
+        conn.execute("""
+            INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, ("conv-corrupt", "2026-07-27T11:00:00+00:00", "rejected", "Corrupt summary", '{malformed_json', '[]', "critical"))
+        conn.commit()
+        conn.close()
+
+        records = get_history(db_path=db_path)
+
+        assert len(records) == 1
+        assert records[0].conversation_id == "conv-valid"
+
+        captured = capsys.readouterr()
+        assert "Warning: skipping corrupted history record id=2" in captured.err

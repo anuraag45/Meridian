@@ -1,2 +1,4 @@
 markdown-it-py
 google-genai
+pydantic
+

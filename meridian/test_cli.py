@@ -21,7 +21,7 @@ import pytest
 
 from meridian.cli import main, _artifact_indicator, _run_review_for_conversation
 from meridian.discovery.brain_locator import ConversationArtifacts
-from meridian.review.llm_reviewer import Verdict
+from meridian.review.llm_reviewer import Verdict, ScoredIssue
 from meridian.persistence.store import ReviewRecord
 
 
@@ -51,6 +51,13 @@ def _make_ctx(conv_id: str, missing: list[str] | None = None) -> MagicMock:
     ctx.conversation_id = conv_id
     ctx.missing_artifacts = missing or []
     return ctx
+
+
+@pytest.fixture(autouse=True)
+def mock_is_interactive_true():
+    """Mock _is_interactive to return True by default to maintain interactive test compatibility."""
+    with patch("meridian.cli._is_interactive", return_value=True) as m:
+        yield m
 
 
 # ---------------------------------------------------------------------------
@@ -107,13 +114,14 @@ class TestCliReview:
             status="approved",
             summary="All tests pass cleanly.",
             issues=[],
+            overall_severity="none",
         )
 
         exit_code = main(["review"])
 
         assert exit_code == 0
         captured = capsys.readouterr()
-        assert "Verdict: ✅ APPROVED" in captured.out
+        assert "Verdict: ✅ APPROVED (Overall Severity: ⚪ NONE)" in captured.out
         assert "All tests pass cleanly." in captured.out
         assert "No issues identified." in captured.out
         assert "conv-123" in captured.out
@@ -136,15 +144,16 @@ class TestCliReview:
         mock_review.return_value = Verdict(
             status="changes_requested",
             summary="Implementation missing walkthrough confirmation.",
-            issues=["walkthrough.md is missing"],
+            issues=[ScoredIssue("walkthrough.md is missing", "moderate")],
+            overall_severity="moderate",
         )
 
         exit_code = main(["review"])
 
         assert exit_code == 1
         captured = capsys.readouterr()
-        assert "Verdict: ⚠️  CHANGES REQUESTED" in captured.out
-        assert "walkthrough.md is missing" in captured.out
+        assert "Verdict: ⚠️  CHANGES REQUESTED (Overall Severity: 🟡 MODERATE)" in captured.out
+        assert "[🟡 MODERATE] walkthrough.md is missing" in captured.out
         assert "walkthrough.md: MISSING" in captured.out
 
     def test_rejected_verdict_exits_1(
@@ -164,14 +173,15 @@ class TestCliReview:
         mock_review.return_value = Verdict(
             status="rejected",
             summary="Violates security constraints.",
-            issues=["Hardcoded credentials found in config.py"],
+            issues=[ScoredIssue("Hardcoded credentials found in config.py", "critical")],
+            overall_severity="critical",
         )
 
         exit_code = main(["review"])
 
         assert exit_code == 1
         captured = capsys.readouterr()
-        assert "Verdict: ❌ REJECTED" in captured.out
+        assert "Verdict: ❌ REJECTED (Overall Severity: 🔴 CRITICAL)" in captured.out
         assert "Hardcoded credentials" in captured.out
 
     def test_no_conversation_found_exits_1(self, mock_locator, capsys):
@@ -240,7 +250,7 @@ class TestCliReview:
         ctx_mock = _make_ctx("conv-specific", missing=["task.md", "walkthrough.md"])
         mock_build.return_value = ctx_mock
 
-        mock_review.return_value = Verdict(status="approved", summary="OK", issues=[])
+        mock_review.return_value = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
 
         exit_code = main(
             [
@@ -271,7 +281,7 @@ class TestCliReview:
         mock_build.return_value = ctx_mock
         mock_payload.return_value = {"fake": "payload"}
 
-        verdict = Verdict(status="approved", summary="S", issues=[])
+        verdict = Verdict(status="approved", summary="S", issues=[], overall_severity="none")
         mock_review.return_value = verdict
 
         with patch("meridian.cli.save_review") as mock_save:
@@ -406,7 +416,7 @@ class TestCliMenu:
         ctx_mock = _make_ctx("aaa-111")
         mock_build.return_value = ctx_mock
         mock_payload.return_value = {"k": "v"}
-        mock_run_review.return_value = Verdict(status="approved", summary="OK", issues=[])
+        mock_run_review.return_value = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
 
         inputs = iter(["1", "q"])
         with patch("builtins.input", side_effect=inputs):
@@ -425,7 +435,12 @@ class TestCliMenu:
         ctx_mock = _make_ctx("bbb-222", missing=["walkthrough.md"])
         mock_build.return_value = ctx_mock
         mock_payload.return_value = {"k": "v2"}
-        mock_run_review.return_value = Verdict(status="changes_requested", summary="Needs work", issues=["x"])
+        mock_run_review.return_value = Verdict(
+            status="changes_requested",
+            summary="Needs work",
+            issues=[ScoredIssue("x", "moderate")],
+            overall_severity="moderate",
+        )
 
         inputs = iter(["2", "q"])
         with patch("builtins.input", side_effect=inputs):
@@ -444,7 +459,7 @@ class TestCliMenu:
         ctx_mock = _make_ctx("aaa-111")
         mock_build.return_value = ctx_mock
         mock_payload.return_value = {}
-        mock_run_review.return_value = Verdict(status="approved", summary="OK", issues=[])
+        mock_run_review.return_value = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
 
         inputs = iter(["abc", "1", "q"])
         with patch("builtins.input", side_effect=inputs):
@@ -461,7 +476,7 @@ class TestCliMenu:
         ctx_mock = _make_ctx("bbb-222", missing=["walkthrough.md"])
         mock_build.return_value = ctx_mock
         mock_payload.return_value = {}
-        mock_run_review.return_value = Verdict(status="approved", summary="OK", issues=[])
+        mock_run_review.return_value = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
 
         inputs = iter(["99", "2", "q"])
         with patch("builtins.input", side_effect=inputs):
@@ -623,8 +638,9 @@ class TestCliHistory:
                 timestamp="2026-07-06T10:00:00+00:00",
                 status="rejected",
                 summary="Security issues found.",
-                issues=["Issue A", "Issue B"],
+                issues=[{"text": "Issue A", "severity": "minor"}, {"text": "Issue B", "severity": "minor"}],
                 missing_artifacts=["walkthrough.md"],
+                overall_severity="critical",
             ),
             ReviewRecord(
                 id=1,
@@ -634,6 +650,7 @@ class TestCliHistory:
                 summary="Looks solid.",
                 issues=[],
                 missing_artifacts=[],
+                overall_severity="none",
             ),
         ]
         mock_get_history.return_value = records
@@ -644,11 +661,11 @@ class TestCliHistory:
         captured = capsys.readouterr()
         # Verify both records are printed.
         assert "conv-456" in captured.out
-        assert "❌ REJECTED — 2 issues" in captured.out
+        assert "❌ REJECTED (Overall Severity: 🔴 CRITICAL) — 2 issues" in captured.out
         assert "Security issues found." in captured.out
 
         assert "conv-123" in captured.out
-        assert "✅ APPROVED — No issues" in captured.out
+        assert "✅ APPROVED (Overall Severity: ⚪ NONE) — No issues" in captured.out
         assert "Looks solid." in captured.out
 
         mock_get_history.assert_called_once_with(conversation_id="conv-specific", limit=10)
@@ -763,5 +780,106 @@ class TestCliInteractiveSession:
         assert exit_code == 1
         captured = capsys.readouterr()
         assert "giving up" in captured.err.lower()
+
+
+class TestCliNonInteractiveAndNoLoop:
+    """Tests for --no-loop and non-interactive auto-detection behavior."""
+
+    @pytest.fixture
+    def mock_locator(self):
+        with patch("meridian.cli.get_latest_conversation") as mock_latest, \
+             patch("meridian.cli.get_conversation_by_id") as mock_by_id:
+            yield mock_latest, mock_by_id
+
+    @pytest.fixture
+    def mock_context(self):
+        with patch("meridian.cli.build_review_context") as mock_build, \
+             patch("meridian.cli.to_llm_payload") as mock_payload:
+            yield mock_build, mock_payload
+
+    @pytest.fixture
+    def mock_review(self):
+        with patch("meridian.cli._run_review_for_conversation", return_value=0) as m:
+            yield m
+
+    def test_no_loop_flag_skips_session(self, mock_locator, mock_context, mock_review):
+        """review --no-loop skips interactive session loop even if terminal is interactive."""
+        mock_locator[0].return_value = _make_conv("conv-xx")
+        mock_context[0].return_value = _make_ctx("conv-xx")
+
+        with patch("meridian.cli._is_interactive", return_value=True), \
+             patch("meridian.cli._interactive_session") as mock_session:
+            exit_code = main(["review", "--no-loop"])
+
+        assert exit_code == 0
+        mock_review.assert_called_once()
+        mock_session.assert_not_called()
+
+    def test_non_interactive_skips_session_without_flag(self, mock_locator, mock_context, mock_review):
+        """Non-interactive terminal causes review to skip session loop even without --no-loop."""
+        mock_locator[0].return_value = _make_conv("conv-xx")
+        mock_context[0].return_value = _make_ctx("conv-xx")
+
+        with patch("meridian.cli._is_interactive", return_value=False), \
+             patch("meridian.cli._interactive_session") as mock_session:
+            exit_code = main(["review"])
+
+        assert exit_code == 0
+        mock_review.assert_called_once()
+        mock_session.assert_not_called()
+
+    def test_non_interactive_menu_returns_error(self, capsys):
+        """Non-interactive terminal causes menu to print error and return 1 without calling input."""
+        with patch("meridian.cli._is_interactive", return_value=False), \
+             patch("builtins.input") as mock_input:
+            exit_code = main(["menu"])
+
+        assert exit_code == 1
+        mock_input.assert_not_called()
+        captured = capsys.readouterr()
+        assert "menu requires an interactive terminal" in captured.err
+
+    def test_non_interactive_history_returns_0(self):
+        """Non-interactive terminal causes history to return 0 without chaining into session loop."""
+        with patch("meridian.cli._is_interactive", return_value=False), \
+             patch("meridian.cli.get_history", return_value=[]) as mock_hist, \
+             patch("meridian.cli._interactive_session") as mock_session:
+            exit_code = main(["history"])
+
+        assert exit_code == 0
+        mock_hist.assert_called_once()
+        mock_session.assert_not_called()
+
+    def test_stdout_stderr_reconfigure(self):
+        """Verify main() reconfigures stdout/stderr to UTF-8 if reconfigure exists."""
+        mock_stdout = MagicMock()
+        mock_stderr = MagicMock()
+
+        with patch("sys.stdout", mock_stdout), \
+             patch("sys.stderr", mock_stderr), \
+             patch("meridian.cli._is_interactive", return_value=False), \
+             patch("meridian.cli.get_history", return_value=[]):
+            main(["history"])
+
+        mock_stdout.reconfigure.assert_called_once_with(encoding="utf-8", errors="replace")
+        mock_stderr.reconfigure.assert_called_once_with(encoding="utf-8", errors="replace")
+
+    def test_stdout_stderr_no_reconfigure_graceful(self):
+        """Verify main() does not crash if stdout has no reconfigure attribute."""
+        class DummyStream:
+            def write(self, data):
+                pass
+            def flush(self):
+                pass
+
+        dummy_stdout = DummyStream()
+
+        with patch("sys.stdout", dummy_stdout), \
+             patch("meridian.cli._is_interactive", return_value=False), \
+             patch("meridian.cli.get_history", return_value=[]):
+            # Should run without raising AttributeError
+            exit_code = main(["history"])
+        
+        assert exit_code == 0
 
 

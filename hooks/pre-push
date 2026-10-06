@@ -1,0 +1,85 @@
+#!/bin/sh
+
+# ==============================================================================
+# Meridian Git Pre-Push Hook Script
+# ==============================================================================
+#
+# MANUAL VERIFICATION STEPS:
+#
+# Scenario A: Real Approved Conversation
+# 1. Setup the latest conversation in the brain directory to be fully complete
+#    (all artifacts present: plan, task, walkthrough; tasks marked done).
+# 2. Set GEMINI_API_KEY and run:
+#    sh hooks/pre-push
+# 3. Verify it prints the review report, concludes with "✅ Meridian: latest
+#    conversation approved. Proceeding with push.", and exits with code 0.
+#
+# Scenario B: Changes Requested or Rejected Conversation
+# 1. Setup the latest conversation to have incomplete tasks (e.g. [/] or [ ]).
+# 2. Run:
+#    sh hooks/pre-push
+# 3. Verify it prints the review report showing CHANGES REQUESTED, concludes with
+#    "❌ Meridian: latest conversation review returned changes_requested or rejected. Push blocked...",
+#    and exits with code 1.
+#
+# Scenario C: No Antigravity Conversations Found
+# 1. Temporarily move or rename the brain directory, or configure it empty so
+#    that no conversations exist.
+# 2. Run:
+#    sh hooks/pre-push
+# 3. Verify it prints "ℹ️  Meridian: no reviewable Antigravity conversation found —
+#    nothing to check, proceeding with push.", and exits with code 0.
+#
+# ==============================================================================
+
+# Determine python interpreter
+if command -v python >/dev/null 2>&1; then
+    PYTHON_BIN="python"
+elif command -v python3 >/dev/null 2>&1; then
+    PYTHON_BIN="python3"
+else
+    echo "❌ Meridian: Python interpreter not found. Please install Python." >&2
+    exit 1
+fi
+
+# Navigate to the repository root using git
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -z "$REPO_ROOT" ]; then
+    echo "❌ Meridian: Not inside a git repository." >&2
+    exit 1
+fi
+cd "$REPO_ROOT"
+
+if [ -n "$MERIDIAN_HOOK_BASE_DIR" ]; then
+    BASE_DIR_ARG="--base-dir $MERIDIAN_HOOK_BASE_DIR"
+else
+    BASE_DIR_ARG=""
+fi
+
+# Run review command capturing stdout and stderr
+output=$($PYTHON_BIN -m meridian.cli review --no-loop $BASE_DIR_ARG 2>&1)
+exit_code=$?
+
+# Print the captured output for visibility
+echo "$output"
+
+# Special fail-open case matching "No conversations found" or "Nothing to review"
+if echo "$output" | grep -q "No conversations found in the brain directory." || echo "$output" | grep -q "Nothing to review. All three artifacts"; then
+    echo "ℹ️  Meridian: no reviewable Antigravity conversation found — nothing to check, proceeding with push."
+    exit 0
+fi
+
+# Exit code handling
+if [ $exit_code -eq 0 ]; then
+    echo "✅ Meridian: latest conversation approved. Proceeding with push."
+    exit 0
+elif [ $exit_code -eq 1 ]; then
+    echo "❌ Meridian: latest conversation review returned changes_requested or rejected. Push blocked. Run 'python -m meridian.cli review --no-loop' to see details, or use 'git push --no-verify' to bypass this check if you're intentionally overriding it."
+    exit 1
+elif [ $exit_code -eq 2 ]; then
+    echo "⚠️  Meridian: the review tool itself failed (see error above) — this could mean your API key isn't set or the LLM call failed. Push blocked to be safe. Fix the issue or use 'git push --no-verify' to bypass."
+    exit 1
+else
+    echo "❌ Meridian: Unexpected exit code ($exit_code) from review. Push blocked."
+    exit 1
+fi

@@ -49,6 +49,11 @@ def _artifact_indicator(conv: ConversationArtifacts) -> str:
     return f"plan:{plan} task:{task} walkthrough:{walkthrough}"
 
 
+def _is_interactive() -> bool:
+    """Return True if stdin and stdout are both connected to interactive terminals."""
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
 # ---------------------------------------------------------------------------
 # Core review logic (shared by both "review" and "menu" commands)
 # ---------------------------------------------------------------------------
@@ -95,12 +100,24 @@ def _run_review_for_conversation(conv: ConversationArtifacts) -> int:
     save_review(ctx.conversation_id, verdict, ctx.missing_artifacts)
 
     # 5. Print human-readable report.
+    severity_emoji_map = {
+        "critical": "🔴 CRITICAL",
+        "moderate": "🟡 MODERATE",
+        "minor": "🟢 MINOR",
+        "none": "⚪ NONE",
+    }
+    issue_severity_emoji_map = {
+        "critical": "🔴 CRITICAL",
+        "moderate": "🟡 MODERATE",
+        "minor": "🟢 MINOR",
+    }
     status_map = {
         "approved": "✅ APPROVED",
         "changes_requested": "⚠️  CHANGES REQUESTED",
         "rejected": "❌ REJECTED",
     }
     status_text = status_map.get(verdict.status, verdict.status.upper())
+    overall_sev_text = severity_emoji_map.get(verdict.overall_severity, verdict.overall_severity.upper())
 
     print(f"Conversation ID: {ctx.conversation_id}")
     print()
@@ -109,7 +126,7 @@ def _run_review_for_conversation(conv: ConversationArtifacts) -> int:
         status = "MISSING" if name in ctx.missing_artifacts else "FOUND"
         print(f"  - {name}: {status}")
     print()
-    print(f"Verdict: {status_text}")
+    print(f"Verdict: {status_text} (Overall Severity: {overall_sev_text})")
     print()
     print("Summary:")
     print(verdict.summary)
@@ -117,7 +134,8 @@ def _run_review_for_conversation(conv: ConversationArtifacts) -> int:
     print("Issues:")
     if verdict.issues:
         for issue in verdict.issues:
-            print(f"  - {issue}")
+            sev_label = issue_severity_emoji_map.get(issue.severity, issue.severity.upper())
+            print(f"  - [{sev_label}] {issue.text}")
     else:
         print("  No issues identified.")
 
@@ -236,12 +254,20 @@ def _run_history(
         print("No review history found.")
         return 0
 
+    severity_emoji_map = {
+        "critical": "🔴 CRITICAL",
+        "moderate": "🟡 MODERATE",
+        "minor": "🟢 MINOR",
+        "none": "⚪ NONE",
+    }
+
     for record in records:
         status_text = _HISTORY_STATUS_MAP.get(record.status, record.status.upper())
+        overall_sev_text = severity_emoji_map.get(record.overall_severity, record.overall_severity.upper())
         issue_count = len(record.issues)
         issues_str = "No issues" if issue_count == 0 else f"{issue_count} issue{'s' if issue_count != 1 else ''}"
         print(f"{record.timestamp}  {record.conversation_id}")
-        print(f"  {status_text} — {issues_str}")
+        print(f"  {status_text} (Overall Severity: {overall_sev_text}) — {issues_str}")
         print(f"  {record.summary}")
         print()
 
@@ -273,6 +299,11 @@ def main(args_list: list[str] | None = None) -> int:
         - 2: Tool execution failure (e.g. missing API key, network / model
              failure)
     """
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
     # Resolve the effective argument list.
     effective = args_list if args_list is not None else sys.argv[1:]
 
@@ -295,6 +326,12 @@ def main(args_list: list[str] | None = None) -> int:
         "--base-dir",
         type=Path,
         help="Override path to the Antigravity brain directory.",
+    )
+    review_parser.add_argument(
+        "--no-loop",
+        action="store_true",
+        default=False,
+        help="Do not enter the interactive conversation picker loop after review completes.",
     )
 
     # "menu" subcommand — interactive conversation picker.
@@ -331,6 +368,9 @@ def main(args_list: list[str] | None = None) -> int:
     # ------------------------------------------------------------------
 
     if parsed_args.command == "menu":
+        if not _is_interactive():
+            print("Error: menu requires an interactive terminal.", file=sys.stderr)
+            return 1
         return _interactive_session(parsed_args.base_dir)
 
     if parsed_args.command == "history":
@@ -338,7 +378,9 @@ def main(args_list: list[str] | None = None) -> int:
             conversation_id=parsed_args.conversation_id,
             limit=parsed_args.limit,
         )
-        return _interactive_session(getattr(parsed_args, "base_dir", None))
+        if _is_interactive():
+            return _interactive_session(getattr(parsed_args, "base_dir", None))
+        return 0
 
     if parsed_args.command == "review":
         conv_id = parsed_args.conversation_id
@@ -367,7 +409,9 @@ def main(args_list: list[str] | None = None) -> int:
         res = _run_review_for_conversation(conv)
         if res == 2:
             return 2
-        return _interactive_session(base_dir)
+        if not parsed_args.no_loop and _is_interactive():
+            return _interactive_session(base_dir)
+        return res
 
     return 0
 

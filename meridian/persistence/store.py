@@ -65,10 +65,14 @@ class ReviewRecord:
     summary:
         Human-readable verdict summary from the LLM.
     issues:
-        List of specific issues raised by the LLM.
+        List of specific issues raised by the LLM, where each issue is represented
+        as a plain dict with 'text' and 'severity' keys (to avoid circular
+        imports from llm_reviewer).
     missing_artifacts:
         List of artifact names that were absent when the review ran
         (e.g. ``["walkthrough.md"]``).
+    overall_severity:
+        Determined overall severity of the review.
     """
 
     id: int
@@ -76,8 +80,9 @@ class ReviewRecord:
     timestamp: str
     status: str
     summary: str
-    issues: list[str]
+    issues: list[dict]
     missing_artifacts: list[str]
+    overall_severity: str
 
 
 # ---------------------------------------------------------------------------
@@ -92,13 +97,14 @@ CREATE TABLE IF NOT EXISTS reviews (
     status            TEXT NOT NULL,
     summary           TEXT NOT NULL,
     issues            TEXT NOT NULL,
-    missing_artifacts TEXT NOT NULL
+    missing_artifacts TEXT NOT NULL,
+    overall_severity  TEXT NOT NULL
 )
 """
 
 _INSERT_SQL = """
-INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts)
-VALUES (?, ?, ?, ?, ?, ?)
+INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity)
+VALUES (?, ?, ?, ?, ?, ?, ?)
 """
 
 
@@ -112,20 +118,84 @@ def _ensure_db(db_path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path)
     conn.execute(_CREATE_TABLE_SQL)
     conn.commit()
+
+    try:
+        # Schema verification and migration
+        cursor = conn.cursor()
+        cursor.execute("PRAGMA table_info(reviews)")
+        columns = [row[1] for row in cursor.fetchall()]
+
+        if "overall_severity" not in columns:
+            cursor.execute("BEGIN TRANSACTION")
+            try:
+                # Add column
+                cursor.execute(
+                    "ALTER TABLE reviews ADD COLUMN overall_severity TEXT NOT NULL DEFAULT 'moderate'"
+                )
+                # Upgrades old string list format to new dictionary format
+                cursor.execute("SELECT id, issues FROM reviews")
+                rows = cursor.fetchall()
+                for rid, issues_json in rows:
+                    try:
+                        issues_list = json.loads(issues_json)
+                    except Exception:
+                        continue
+
+                    needs_update = False
+                    updated_list = []
+                    for item in issues_list:
+                        if isinstance(item, str):
+                            updated_list.append({"text": item, "severity": "moderate"})
+                            needs_update = True
+                        elif isinstance(item, dict):
+                            updated_list.append(item)
+
+                    if needs_update:
+                        cursor.execute(
+                            "UPDATE reviews SET issues = ? WHERE id = ?",
+                            (json.dumps(updated_list), rid)
+                        )
+                conn.commit()
+            except Exception as e:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+                print(
+                    f"Warning: SQLite schema/data migration failed (changes rolled back): {e}",
+                    file=sys.stderr,
+                )
+    except Exception as e:
+        print(
+            f"Warning: SQLite table check / migration check failed: {e}",
+            file=sys.stderr,
+        )
+
     return conn
 
 
-def _row_to_record(row: tuple) -> ReviewRecord:
+def _row_to_record(row: tuple) -> ReviewRecord | None:
     """Convert a raw SQLite row tuple to a :class:`ReviewRecord`."""
-    rid, conv_id, ts, status, summary, issues_json, missing_json = row
+    rid, conv_id, ts, status, summary, issues_json, missing_json, overall_sev = row
+    try:
+        issues = json.loads(issues_json)
+        missing_artifacts = json.loads(missing_json)
+    except json.JSONDecodeError as exc:
+        print(
+            f"Warning: skipping corrupted history record id={rid}: {exc}",
+            file=sys.stderr,
+        )
+        return None
+
     return ReviewRecord(
         id=rid,
         conversation_id=conv_id,
         timestamp=ts,
         status=status,
         summary=summary,
-        issues=json.loads(issues_json),
-        missing_artifacts=json.loads(missing_json),
+        issues=issues,
+        missing_artifacts=missing_artifacts,
+        overall_severity=overall_sev,
     )
 
 
@@ -170,8 +240,9 @@ def save_review(
                     timestamp,
                     verdict.status,
                     verdict.summary,
-                    json.dumps(verdict.issues),
+                    json.dumps([{"text": i.text, "severity": i.severity} for i in verdict.issues]),
                     json.dumps(missing_artifacts),
+                    verdict.overall_severity,
                 ),
             )
     except Exception as exc:  # noqa: BLE001
@@ -218,10 +289,10 @@ def get_history(
         if not path.exists():
             return []
 
-        conn = sqlite3.connect(path)
+        conn = _ensure_db(path)
 
         # Build query dynamically based on filter/limit.
-        sql = "SELECT id, conversation_id, timestamp, status, summary, issues, missing_artifacts FROM reviews"
+        sql = "SELECT id, conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity FROM reviews"
         params: list[object] = []
 
         if conversation_id is not None:
@@ -240,7 +311,8 @@ def get_history(
         finally:
             conn.close()
 
-        return [_row_to_record(row) for row in rows]
+        return [r for r in (_row_to_record(row) for row in rows) if r is not None]
+
 
     except sqlite3.OperationalError:
         # Table doesn't exist yet — treat as empty history, no warning needed.

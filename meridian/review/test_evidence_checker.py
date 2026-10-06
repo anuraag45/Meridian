@@ -28,6 +28,7 @@ from meridian.review.evidence_checker import (
     check_verification_evidence,
     collect_walkthrough_text,
     extract_verification_commands,
+    find_unparseable_entries,
 )
 
 
@@ -439,3 +440,73 @@ class TestCheckVerificationEvidence:
         assert dataclasses.is_dataclass(items[0])
         assert hasattr(items[0], "command")
         assert hasattr(items[0], "demonstrated")
+
+
+# ---------------------------------------------------------------------------
+# TestWordBoundaryEvidenceCheck (BUG 1 Fix)
+# ---------------------------------------------------------------------------
+
+
+class TestWordBoundaryEvidenceCheck:
+    """Word-boundary-aware evidence matching tests."""
+
+    def test_prefix_substring_false_positive_is_false(self):
+        """Plan specifies pytest tests/integration/, walkthrough ran pytest tests/integration/full_suite/ --verbose."""
+        plan = _make_plan({"Automated Tests": ["`pytest tests/integration/`"]})
+        section = _make_section(
+            content_raw="Ran pytest tests/integration/full_suite/ --verbose --slow-only"
+        )
+        wt = _make_walkthrough(sections=[section])
+        items = check_verification_evidence(plan, wt)
+        assert len(items) == 1
+        assert items[0].command == "pytest tests/integration/"
+        assert items[0].demonstrated is False
+
+    def test_standalone_match_with_punctuation_or_newline_is_true(self):
+        """Standalone match followed by newline or period is demonstrated=True."""
+        plan = _make_plan({"Automated Tests": ["`pytest tests/integration/`"]})
+        section = _make_section(
+            content_raw="Executed pytest tests/integration/.\nAll passed."
+        )
+        wt = _make_walkthrough(sections=[section])
+        items = check_verification_evidence(plan, wt)
+        assert items[0].demonstrated is True
+
+    def test_multiple_occurrences_prefix_and_standalone_is_true(self):
+        """If one occurrence is a prefix match and another is standalone, return True."""
+        plan = _make_plan({"Automated Tests": ["`pytest tests/integration/`"]})
+        section = _make_section(
+            content_raw="First tried pytest tests/integration/full_suite/, then ran pytest tests/integration/."
+        )
+        wt = _make_walkthrough(sections=[section])
+        items = check_verification_evidence(plan, wt)
+        assert items[0].demonstrated is True
+
+
+# ---------------------------------------------------------------------------
+# TestFindUnparseableEntries (BUG 2 Fix)
+# ---------------------------------------------------------------------------
+
+
+class TestFindUnparseableEntries:
+    """find_unparseable_entries identifies entries with 3+ backticks yielding 0 commands."""
+
+    def test_nested_backticks_reproduction_entry_detected(self):
+        """Entry with nested backticks producing 0 extracted commands is detected."""
+        entry = "Run `echo `date`` to timestamp the build"
+        plan = _make_plan({"Manual Verification": [entry]})
+        unparseable = find_unparseable_entries(plan)
+        assert unparseable == [entry]
+
+    def test_valid_fenced_and_inline_entries_not_detected(self):
+        """Valid fenced code blocks and inline code spans are not reported as unparseable."""
+        fenced_entry = "```bash\npytest tests/ -v\n```"
+        inline_entry = "Run `pytest tests/ -v` to verify."
+        plan = _make_plan(
+            {"Automated Tests": [fenced_entry, inline_entry]}
+        )
+        assert find_unparseable_entries(plan) == []
+
+    def test_none_or_empty_plan_returns_empty_list(self):
+        assert find_unparseable_entries(None) == []
+        assert find_unparseable_entries(_make_plan({})) == []

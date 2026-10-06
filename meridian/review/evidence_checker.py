@@ -15,6 +15,8 @@ Public API
 - :class:`EvidenceItem`                — one command + its demonstrated flag.
 - :func:`extract_verification_commands` — pull commands from a plan's
   ``verification_plan`` dict.
+- :func:`find_unparseable_entries`     — identify raw verification_plan entries
+  containing 3+ backticks that yielded zero extracted commands.
 - :func:`collect_walkthrough_text`     — flatten a walkthrough to a single
   searchable string.
 - :func:`check_verification_evidence`  — orchestrate both and return a list
@@ -43,10 +45,9 @@ extracted candidate is stripped of surrounding whitespace.
 Evidence detection
 ------------------
 A command is considered *demonstrated* when its exact stripped string
-appears as a **substring** anywhere in the collected walkthrough text
-(case-sensitive).  This is intentionally strict: the LLM injected this
-command verbatim from the plan, so an exact match is both achievable and
-the only reliable signal.
+appears as a **standalone word/command** anywhere in the collected walkthrough
+text (case-sensitive), followed by a valid boundary character (whitespace,
+newline, closing backtick, or punctuation: ``. , ! ? : ; )``) or end-of-string.
 """
 
 from __future__ import annotations
@@ -75,8 +76,8 @@ class EvidenceItem:
         The extracted command string exactly as it appeared inside a fenced
         block or inline-code span in the plan's verification section.
     demonstrated:
-        ``True`` when *command* appears as a substring in the collected
-        walkthrough text; ``False`` otherwise.
+        ``True`` when *command* appears with a valid word boundary in the
+        collected walkthrough text; ``False`` otherwise.
     """
 
     command: str
@@ -147,6 +148,15 @@ def _contains_fenced_block(text: str) -> bool:
     return bool(_FENCED_BLOCK_RE.search(text))
 
 
+def _extract_commands_from_entry(entry: str) -> list[str]:
+    """Extract commands from a single raw verification plan entry string."""
+    if _contains_fenced_block(entry):
+        return _commands_from_fenced(entry)
+    elif _INLINE_CODE_RE.search(entry):
+        return _commands_from_inline(entry)
+    return []
+
+
 def _deduplicate(items: list[str]) -> list[str]:
     """Return *items* with duplicates removed, preserving first-appearance order."""
     seen: set[str] = set()
@@ -156,6 +166,33 @@ def _deduplicate(items: list[str]) -> list[str]:
             seen.add(item)
             result.append(item)
     return result
+
+
+def _is_demonstrated(cmd: str, wt_text: str) -> bool:
+    """
+    Return True if *cmd* appears in *wt_text* followed by a valid word boundary.
+
+    A valid boundary character immediately following *cmd* is:
+    - end of string
+    - whitespace or newline
+    - closing backtick
+    - punctuation mark: . , ! ? : ; )
+    """
+    if not cmd or not wt_text:
+        return False
+
+    valid_terminators = {" ", "\t", "\n", "\r", "`", ".", ",", "!", "?", ":", ";", ")"}
+    cmd_len = len(cmd)
+    start = 0
+
+    while True:
+        idx = wt_text.find(cmd, start)
+        if idx == -1:
+            return False
+        end_idx = idx + cmd_len
+        if end_idx == len(wt_text) or wt_text[end_idx] in valid_terminators or wt_text[end_idx].isspace():
+            return True
+        start = idx + 1
 
 
 # ---------------------------------------------------------------------------
@@ -200,13 +237,38 @@ def extract_verification_commands(plan: "ImplementationPlan | None") -> list[str
     raw: list[str] = []
     for entries in plan.verification_plan.values():
         for entry in entries:
-            if _contains_fenced_block(entry):
-                raw.extend(_commands_from_fenced(entry))
-            elif _INLINE_CODE_RE.search(entry):
-                raw.extend(_commands_from_inline(entry))
-            # else: plain prose — skip
+            raw.extend(_extract_commands_from_entry(entry))
 
     return _deduplicate([cmd for cmd in raw if cmd])
+
+
+def find_unparseable_entries(plan: "ImplementationPlan | None") -> list[str]:
+    """
+    Return raw text of verification_plan entries containing 3+ backticks
+    from which zero verification commands could be extracted.
+
+    Parameters
+    ----------
+    plan:
+        Parsed implementation plan, or ``None``.
+
+    Returns
+    -------
+    list[str]
+        Raw entry text strings for any entry with 3+ backticks yielding zero
+        extracted commands.
+    """
+    if plan is None or not plan.verification_plan:
+        return []
+
+    unparseable: list[str] = []
+    for entries in plan.verification_plan.values():
+        for entry in entries:
+            cmds = _extract_commands_from_entry(entry)
+            if entry.count("`") >= 3 and not cmds:
+                unparseable.append(entry)
+
+    return _deduplicate(unparseable)
 
 
 def collect_walkthrough_text(walkthrough: "Walkthrough | None") -> str:
@@ -264,8 +326,8 @@ def check_verification_evidence(
     -------
     list[EvidenceItem]
         One :class:`EvidenceItem` per extracted command.  ``demonstrated``
-        is ``True`` when the exact command string appears anywhere in the
-        collected walkthrough text.  Returns ``[]`` when no commands can be
+        is ``True`` when the command appears with a valid boundary character in
+        the collected walkthrough text.  Returns ``[]`` when no commands can be
         extracted from *plan* — this is not an error condition.
     """
     commands = extract_verification_commands(plan)
@@ -275,6 +337,7 @@ def check_verification_evidence(
     wt_text = collect_walkthrough_text(walkthrough)
 
     return [
-        EvidenceItem(command=cmd, demonstrated=(cmd in wt_text))
+        EvidenceItem(command=cmd, demonstrated=_is_demonstrated(cmd, wt_text))
         for cmd in commands
     ]
+

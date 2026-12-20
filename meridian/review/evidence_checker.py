@@ -130,15 +130,12 @@ def _commands_from_inline(text: str) -> list[str]:
     internal whitespace and is excluded — real shell commands almost always
     contain at least one space between the executable and its arguments
     (e.g. ``black --check app/``, ``pytest tests/ -v``).  This is a
-    heuristic, not a guarantee: a genuine single-token command with no
-    arguments (e.g. bare ``pytest``) would also be excluded, but that
-    tradeoff avoids polluting the evidence check with directory/file
-    references pulled from descriptive prose bullets.
+    heuristic with an exception for common standalone test runners.
     """
     results: list[str] = []
     for m in _INLINE_CODE_RE.finditer(text):
         content = m.group(1).strip()
-        if content and " " in content:
+        if " " in content or content in {"pytest", "ctest", "tox"}:
             results.append(content)
     return results
 

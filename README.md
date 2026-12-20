@@ -1,8 +1,8 @@
 # Meridian
 
-An AI code-review and governance system. Meridian sits between AI coding agents (Antigravity, Codex, Claude Code) and deployment, reading the artifacts a coding agent produces during a session and producing a structured, evidence-checked verdict: **approved**, **changes requested**, or **rejected**.
+Meridian compares a coding agent’s plan, checklist and walkthrough. A command mention can be a denial, an example or a fabricated transcript. The checker does not execute commands, inspect independent logs or attest to a build.
 
-It exists to solve a specific problem: AI coding agents report success without reliably demonstrating it. Meridian doesn't trust the report — it checks the evidence.
+From the checkout root with Python 3.11+, run `python -m meridian.offline PATH_TO_FOLDER`. Put implementation_plan.md, task.md and walkthrough.md together in that folder. This standard-library mode reports missing artifacts, checklist counts and command mentions. It always exits 1 for human review. Semantic assessment and rubric verdicts require the separate configured model reviewer. Check CI before merging.
 
 ---
 
@@ -19,7 +19,7 @@ It cross-references all three, deterministically checks whether verification com
 ## Installation
 
 ```bash
-git clone <this-repo>
+git clone https://github.com/anuraag45/Meridian.git
 cd Meridian
 python -m venv venv
 venv\Scripts\activate        # Windows

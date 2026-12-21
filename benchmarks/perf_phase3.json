@@ -1,0 +1,61 @@
+{
+  "methodology": "CPython 3.11.18, tracemalloc peak KiB, perf_counter ms, temp isolated DB",
+  "benchmarks": [
+    {
+      "case": "small (3 req, 1 cmd)",
+      "iters": 10,
+      "median_ms": 1.446,
+      "p95_ms": 7.044,
+      "median_peak_kib": 9.6,
+      "p95_peak_kib": 21.2
+    },
+    {
+      "case": "medium (25 req, 8 cmd)",
+      "iters": 10,
+      "median_ms": 26.481,
+      "p95_ms": 27.387,
+      "median_peak_kib": 59.5,
+      "p95_peak_kib": 70.0
+    },
+    {
+      "case": "large (80 req, 20 cmd)",
+      "iters": 10,
+      "median_ms": 123.999,
+      "p95_ms": 140.239,
+      "median_peak_kib": 188.1,
+      "p95_peak_kib": 218.9
+    },
+    {
+      "case": "xlarge (200 req, 40 cmd)",
+      "iters": 10,
+      "median_ms": 390.284,
+      "p95_ms": 449.197,
+      "median_peak_kib": 456.1,
+      "p95_peak_kib": 497.3
+    },
+    {
+      "case": "long transcript (10 req, 3000 log lines)",
+      "iters": 10,
+      "median_ms": 291.711,
+      "p95_ms": 325.875,
+      "median_peak_kib": 859.5,
+      "p95_peak_kib": 969.7
+    },
+    {
+      "case": "history read (1000 rows, limit=50)",
+      "iters": 15,
+      "median_ms": 3.765,
+      "p95_ms": 4.745,
+      "median_peak_kib": 85.5,
+      "p95_peak_kib": 93.7
+    },
+    {
+      "case": "history search (1000 rows)",
+      "iters": 15,
+      "median_ms": 10.179,
+      "p95_ms": 23.638,
+      "median_peak_kib": 40.9,
+      "p95_peak_kib": 41.0
+    }
+  ]
+}

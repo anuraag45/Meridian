@@ -187,6 +187,10 @@ _OUTPUT_SIGNAL_RE = re.compile(
     r"\b\d+\s+(?:passed|failed|errors?|skipped|warnings?)\b"
     r"|\bexit\s+(?:code\s+)?\d+\b"
     r"|\btest result:\s*(?:ok|FAILED)\b"
+    r"|\bTests run:\s*\d+,\s*Failures:\s*\d+"
+    r"|\bBUILD (?:SUCCESS|SUCCESSFUL|FAILURE)\b"
+    r"|\bTask\s+\S+\s+FAILED\b"
+    r"|\b\d+\s+tests?\s+completed,\s*\d+\s+failed\b"
     r"|\bAll checks passed!"
     r"|\bAll done!\s+\d+\s+files?\b"
     r"|\bSuccess:\s+no issues found\b"
@@ -203,6 +207,10 @@ _OUTPUT_SIGNAL_RE = re.compile(
 _STRONG_FAIL_RE = re.compile(
     r"(?:"
     r"\b[1-9]\d*\s+(?:failed|errors?)\b"
+    r"|\bFailures:\s*[1-9]\d*\b"
+    r"|\bErrors:\s*[1-9]\d*\b"
+    r"|\bBUILD FAILURE\b"
+    r"|\bTask\s+\S+\s+FAILED\b"
     r"|\bexit\s+(?:code\s+)?[1-9]\d*\b"
     r"|\btest result:\s*FAILED\b"
     r"|\bFound\s+[1-9]\d*\s+errors?\b"
@@ -214,6 +222,8 @@ _SOFT_FAIL_RE = re.compile(r"\bfail(?:ed|ure)?\b|\berror\b", re.I)
 _STRONG_PASS_RE = re.compile(
     r"(?:"
     r"\b\d+\s+passed\b"
+    r"|\bTests run:\s*[1-9]\d*,\s*Failures:\s*0,\s*Errors:\s*0\b"
+    r"|\bBUILD SUCCESS(?:FUL)?\b"
     r"|\bexit\s+(?:code\s+)?0\b"
     r"|\btest result:\s*ok\b"
     r"|\bAll checks passed!"
@@ -351,7 +361,7 @@ def _collect_output_window(rows: list[str], start_idx: int, cmd: str, fence_end_
         ):
             break
         if not seen_nonblank and not _OUTPUT_SIGNAL_RE.search(raw) and not re.match(
-            r"^(?:====+|----+|\.\.\.|rootdir:|platform\b|plugins:|running\s+\d+\s+tests|tests/|src/|Test Suites:|Duration\b|collected\b)",
+            r"^(?:===+|----+|\.\.\.|rootdir:|platform\b|plugins:|running\s+\d+\s+tests|tests/|src/|Test Suites:|Duration\b|collected\b|\[INFO\]|> Task\b)",
             raw,
             re.I,
         ):
@@ -498,8 +508,9 @@ def classify(cmd: str, text: str) -> EvidenceItem:
             else:
                 in_example_here = False
 
-            # Strip negated-failure phrases before checking denial
+            # Strip negated-failure phrases and parenthetical remarks like "(no stdout saved)" before checking denial.
             cleaned_clause = _POSITIVE_NEGATION_RE.sub("", clause)
+            cleaned_clause = re.sub(r"\(\s*no\s+(?:stdout|output|logs?)\s*(?:saved|captured|attached)?\s*\)", "", cleaned_clause, flags=re.I)
             # Strip parenthetical notes when testing failure so "(tested failure path)" doesn't invert a pass
             fail_check_detail = _PARENTHETICAL_RE.sub("", detail)
             fail_check_detail = _ZERO_COUNT_RE.sub("", fail_check_detail)
@@ -525,7 +536,7 @@ def classify(cmd: str, text: str) -> EvidenceItem:
             elif has_real_output and has_strong_pass:
                 state = "output_supplied"
             elif has_strong_pass and (
-                re.search(r"\b(\d+\s+passed|exit\s+(?:code\s+)?0|All checks passed|no issues found)\b", clause, re.I)
+                re.search(r"\b(\d+\s+passed|exit\s+(?:code\s+)?0|All checks passed|no issues found|Tests run:\s*[1-9]\d*|BUILD SUCCESS(?:FUL)?)\b", clause, re.I)
                 or has_real_output
             ):
                 state = "output_supplied"

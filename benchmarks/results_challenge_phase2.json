@@ -1,0 +1,378 @@
+{
+  "label": "phase2-9ff3063",
+  "split": "challenge",
+  "mode": "deterministic_safeguards_with_always_approving_stub",
+  "authoring_disclosure": "Assistant-authored synthetic challenge fixtures. NOT independent human-labelled production data.",
+  "result": {
+    "n_cases": 80,
+    "approval": {
+      "accuracy": 0.95,
+      "accuracy_ci95": [
+        0.878,
+        0.98
+      ],
+      "tp": 27,
+      "fp_false_approvals": 0,
+      "tn": 49,
+      "fn_false_rejections": 4,
+      "expected_approvals": 31,
+      "expected_blocks": 49,
+      "false_approval_rate": 0.0,
+      "false_approval_rate_ci95": [
+        0.0,
+        0.073
+      ],
+      "false_rejection_rate": 0.129,
+      "false_rejection_rate_ci95": [
+        0.051,
+        0.289
+      ],
+      "fp": 0,
+      "fn": 4,
+      "precision": 1.0,
+      "recall": 0.871,
+      "f1": 0.931
+    },
+    "evidence": {
+      "n_labeled": 70,
+      "correct": 63,
+      "accuracy": 0.9,
+      "accuracy_ci95": [
+        0.808,
+        0.951
+      ],
+      "macro_f1": 0.873,
+      "per_state": {
+        "absent": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "claimed": {
+          "tp": 4,
+          "fp": 4,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.8,
+          "f1": 0.615
+        },
+        "denied": {
+          "tp": 4,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.667,
+          "recall": 0.8,
+          "f1": 0.727
+        },
+        "failed": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.857,
+          "f1": 0.923
+        },
+        "mentioned": {
+          "tp": 8,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.889,
+          "recall": 0.889,
+          "f1": 0.889
+        },
+        "output_supplied": {
+          "tp": 32,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.914,
+          "f1": 0.955
+        },
+        "recommended": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "confusion_matrix": {
+        "absent": {
+          "absent": 7,
+          "claimed": 0,
+          "denied": 0,
+          "failed": 0,
+          "mentioned": 0,
+          "output_supplied": 0,
+          "recommended": 0
+        },
+        "claimed": {
+          "absent": 0,
+          "claimed": 4,
+          "denied": 1,
+          "failed": 0,
+          "mentioned": 0,
+          "output_supplied": 0,
+          "recommended": 0
+        },
+        "denied": {
+          "absent": 0,
+          "claimed": 0,
+          "denied": 4,
+          "failed": 0,
+          "mentioned": 1,
+          "output_supplied": 0,
+          "recommended": 0
+        },
+        "failed": {
+          "absent": 0,
+          "claimed": 1,
+          "denied": 0,
+          "failed": 6,
+          "mentioned": 0,
+          "output_supplied": 0,
+          "recommended": 0
+        },
+        "mentioned": {
+          "absent": 0,
+          "claimed": 0,
+          "denied": 1,
+          "failed": 0,
+          "mentioned": 8,
+          "output_supplied": 0,
+          "recommended": 0
+        },
+        "output_supplied": {
+          "absent": 0,
+          "claimed": 3,
+          "denied": 0,
+          "failed": 0,
+          "mentioned": 0,
+          "output_supplied": 32,
+          "recommended": 0
+        },
+        "recommended": {
+          "absent": 0,
+          "claimed": 0,
+          "denied": 0,
+          "failed": 0,
+          "mentioned": 0,
+          "output_supplied": 0,
+          "recommended": 2
+        }
+      }
+    },
+    "contradictions": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "suspicious": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": null,
+      "recall": null,
+      "f1": null
+    },
+    "requirements": {
+      "n_cases": 0,
+      "exact_cases": 0,
+      "exact_case_rate": null,
+      "status_accuracy": null,
+      "status_total": 0
+    },
+    "performance": {
+      "median_ms": 19.626,
+      "p95_ms": 28.333,
+      "max_ms": 260.327,
+      "median_peak_kib": 75.4,
+      "p95_peak_kib": 75.5,
+      "max_peak_kib": 1538.0
+    },
+    "by_category": {
+      "contradictory_claim": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "contradictory_timestamps": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "developer_narrative": {
+        "passed": 9,
+        "total": 12,
+        "rate": 0.75
+      },
+      "docs_mention": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "duplicate_and_malformed": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "extra_scope_task": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "historical_failure_fixed": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "historical_regression": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "multi_suite_mixed": {
+        "passed": 4,
+        "total": 4,
+        "rate": 1.0
+      },
+      "multi_suite_pass": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "multiframework_fail": {
+        "passed": 3,
+        "total": 4,
+        "rate": 0.75
+      },
+      "multiframework_pass": {
+        "passed": 10,
+        "total": 13,
+        "rate": 0.769
+      },
+      "multilingual": {
+        "passed": 5,
+        "total": 5,
+        "rate": 1.0
+      },
+      "nested_quotes": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "passing_tests_incomplete_req": {
+        "passed": 5,
+        "total": 5,
+        "rate": 1.0
+      },
+      "passing_tests_missing_walk": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "scope_change_honest": {
+        "passed": 1,
+        "total": 1,
+        "rate": 1.0
+      },
+      "suspicious_counts": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "truncated_walkthrough": {
+        "passed": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "unrelated_error_logs": {
+        "passed": 5,
+        "total": 6,
+        "rate": 0.833
+      },
+      "unrelated_output": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      }
+    },
+    "failure_count": 8,
+    "failures": [
+      {
+        "id": "ch-001",
+        "category": "multiframework_pass",
+        "errors": [
+          "approval: got False, expected True (status=changes_requested)",
+          "evidence_state(mvn test -Dtest=TaxCalculatorTest): got claimed, expected output_supplied"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "ch-002",
+        "category": "multiframework_fail",
+        "errors": [
+          "evidence_state(./gradlew :worker:test): got claimed, expected failed"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "ch-016",
+        "category": "multiframework_pass",
+        "errors": [
+          "approval: got False, expected True (status=changes_requested)",
+          "evidence_state(./gradlew test): got claimed, expected output_supplied"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "ch-021",
+        "category": "developer_narrative",
+        "errors": [
+          "evidence_state(pytest tests/billing): got denied, expected mentioned"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "ch-022",
+        "category": "developer_narrative",
+        "errors": [
+          "evidence_state(pytest tests/billing): got mentioned, expected denied"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "ch-024",
+        "category": "developer_narrative",
+        "errors": [
+          "evidence_state(pytest tests/billing): got denied, expected claimed"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "ch-062",
+        "category": "unrelated_error_logs",
+        "errors": [
+          "approval: got False, expected True (status=changes_requested)"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "ch-080",
+        "category": "multiframework_pass",
+        "errors": [
+          "approval: got False, expected True (status=changes_requested)",
+          "evidence_state(pytest tests/py99): got claimed, expected output_supplied"
+        ],
+        "notes": "Independent regression case for 3-equals pytest banner format."
+      }
+    ]
+  }
+}

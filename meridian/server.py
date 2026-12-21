@@ -330,7 +330,11 @@ class MeridianState:
         with self.lock:
             if self.last_benchmark:
                 runs["live_run"] = self.last_benchmark
-        return {"manifest": manifest, "runs": runs}
+        challenge = None
+        cp = BENCH_DIR / "results_challenge_phase2.json"
+        if cp.is_file():
+            challenge = json.loads(cp.read_text(encoding="utf-8"))
+        return {"manifest": manifest, "runs": runs, "challenge": challenge}
 
     def run_benchmark_now(self) -> dict:
         from benchmarks.run_benchmark import evaluate_split

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Meridian — AI Agent Review &amp; Evaluation</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131822'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='700' font-size='18' fill='%23fff'%3EM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">M</div>
+        <div class="brand-text">
+          <div class="brand-name">Meridian</div>
+          <div class="brand-sub" id="mode-badge">Local review engine</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item" data-view="overview" aria-current="page">
+          <span class="nav-key">1</span><span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="workspace">
+          <span class="nav-key">2</span><span>Review Workspace</span>
+        </button>
+        <button class="nav-item" data-view="traceability">
+          <span class="nav-key">3</span><span>Traceability Matrix</span>
+        </button>
+        <button class="nav-item" data-view="evidence">
+          <span class="nav-key">4</span><span>Evidence Explorer</span>
+        </button>
+        <button class="nav-item" data-view="history">
+          <span class="nav-key">5</span><span>History &amp; Diff</span>
+        </button>
+        <button class="nav-item" data-view="lab">
+          <span class="nav-key">6</span><span>Evaluation Lab</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-key">7</span><span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="conv-picker-wrap">
+          <label for="conv-select" class="meta-label">Active conversation</label>
+          <select id="conv-select" aria-label="Select conversation"></select>
+        </div>
+        <div class="footer-actions">
+          <button id="theme-toggle" class="btn-ghost" title="Toggle light/dark theme (T)">
+            <span id="theme-label">Dark theme</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-toggle" class="btn-ghost mobile-only" aria-label="Toggle navigation" aria-expanded="false">Menu</button>
+          <div>
+            <h1 id="view-title" class="page-title">Overview</h1>
+            <p id="view-subtitle" class="page-sub">Meridian checks whether an AI coding agent's completion claims are supported by its own artifacts and evidence. Precomputed sanitized demo.</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="status-pill" class="pill pill-info">Static Demo · Precomputed Results</span> <a class="btn btn-sm" href="https://github.com/anuraag45/Meridian" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </header>
+
+      <main id="content" class="content" tabindex="-1">
+        <div class="state-box">Loading review data…</div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="./demo-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

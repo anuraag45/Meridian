@@ -2,6 +2,12 @@
 
 A candid, engineering-first guide for walking senior engineers and AI/ML interviewers through Meridian's design, trade-offs, benchmark methodology, and limitations.
 
+## Elevator Pitches
+
+- **30-second pitch:** Coding agents write confident walkthroughs that don't always match what actually happened. Meridian cross-checks an agent's plan, task checklist, and walkthrough using deterministic rules first—catching hidden contradictions, skipped tests, missing requirements, and suspicious transcripts—with an optional LLM layer that can never override rule blockers.
+- **90-second pitch:** I built Meridian after noticing coding agents claim *"all tests passed and every requirement is complete"* while leaving tasks unchecked or denying running tests. Instead of trusting an LLM alone (which is vulnerable to prompt injection and sycophancy), Meridian uses a dependency-free deterministic inspection engine shared across CLI, static snapshots, and a local loopback web app. When I replaced Phase 1's 16 synthetic fixtures with a frozen 180-case benchmark (`100 dev / 80 held-out`), I uncovered a 63.6% held-out false rejection rate and 18 real bugs. Fixing them dropped held-out false approvals to `0/58 (0.0%)`, false rejections to `1/22 (4.5%)`, raised evidence macro F1 from `0.531` to `0.983`, and cut p95 peak memory 7× (`522.5 → 75.6 KiB`). I also added an 80-case harder multi-framework challenge set (Maven/Gradle/Playwright/multilingual), safe JUnit XML import (XXE-blocked, explicitly unauthenticated), and a read-only GitHub Actions provenance adapter.
+- **5-minute walkthrough:** Use [DEMO.md](DEMO.md) (`python -m meridian.cli serve --demo`) → show `export-hidden-failure` (0:00–1:30), `payment-retry-success` retry + unauthenticated JUnit XML (1:30–2:30), Traceability Matrix + ambiguity vs missing (2:30–3:30), Evaluation Lab `f101f81` vs `a05588d` vs Phase 2 + honest `ho-005` miss (3:30–4:30), and finish with limitations & next steps (4:30–5:00).
+
 ---
 
 ## 1. Why Meridian Exists

@@ -1,8 +1,8 @@
 # Meridian
 
-**Deterministic review and evidence verification for coding-agent artifacts.**
+**Meridian checks whether an AI coding agent's completion claims are supported by its own artifacts and evidence.**
 
-Coding agents write confident walkthroughs. Sometimes they claim *"all tasks are complete"* while leaving checklist items unchecked, paraphrasing away planned requirements, or quietly skipping the test suite. Meridian cross-checks an agent's `implementation_plan.md`, `task.md`, and `walkthrough.md` to catch contradictions, missing requirements, unverified claims, and suspicious test transcripts—before a human approves or pushes the change.
+Coding agents write confident walkthroughs. Sometimes they claim *"all tasks are complete"* while leaving checklist items unchecked, paraphrasing away planned requirements, or quietly skipping the test suite. Meridian cross-checks `implementation_plan.md`, `task.md`, and `walkthrough.md` to catch contradictions, missing requirements, unverified claims, and suspicious test transcripts—before a human approves or pushes the change.
 
 > **Core invariant:** Text inside an artifact never proves execution. Meridian keeps `execution_verified: false` for all text statements and imported files until independently authenticated CI attestation exists.
 
@@ -10,13 +10,14 @@ Coding agents write confident walkthroughs. Sometimes they claim *"all tasks are
 
 ## Try the 60-Second Demo (No API Key Required)
 
-Requires Python 3.10+. Works entirely offline using the Python standard library.
+- **Static precomputed demo:** `docs/index.html` (generated via `python scripts/export_static_demo.py` from real engine outputs on sanitized examples).
+- **Live local interactive demo (Python 3.10+, zero build step):**
 
 ```sh
 python -m meridian.cli serve --demo
 ```
 
-Open `http://127.0.0.1:8765`. Click **Inspect contradiction** on the Overview banner to jump directly to the core failure mode:
+Follow the exact two-minute script in [DEMO.md](DEMO.md). Open `http://127.0.0.1:8765` and click **Inspect contradiction**:
 
 1. **Hidden Failure Demo (`export-hidden-failure`)** — The agent claims *"All tasks are complete and CSV export is ready for production."* The plan requires `REQ-2` and `pytest tests/export`. The checklist leaves `REQ-2` open. The walkthrough writes *"I did not run `pytest tests/export`."* Meridian flags the contradiction, highlights `walkthrough.md:6`, and lists concrete corrective actions.
 2. **Clean Review Demo (`payment-retry-success`)** — Completed requirements with a documented failed-then-retried test run (`1 failed → retry → 7 passed`) and an imported `junit-payments.xml` clearly marked **`unauthenticated`**.
@@ -130,12 +131,16 @@ These results evaluate **deterministic safeguards** using a fixed always-approvi
 | Latency median / p95 | 27.8 / 46.3 ms | 8.9 / 18.6 ms | **11.7 / 35.3 ms** |
 | Peak Python memory p95 | 20.3 KiB | 522.5 KiB | **75.6 KiB** |
 
-> **Honest failure analysis:** The single held-out miss (`ho-005`) uses a 3-equals header (`=== test session starts ===`) rather than pytest's usual `====` banner, causing the multi-line transcript collector to stop early and classify it conservatively as `claimed` (a safe false rejection, zero false approvals). It was intentionally left un-tuned to keep held-out reporting honest.
+> **Honest failure analysis:** The single Phase 2 un-tuned held-out miss (`ho-005`) uses a 3-equals header (`=== test session starts ===`) rather than pytest's usual `====` banner, causing the collector to stop early and classify it conservatively as `claimed` (safe false rejection, zero false approvals).
+>
+> **Phase 3 independent challenge dataset (`n = 80`, non-templated, multi-framework, assistant-authored synthetic):** Un-tuned Phase 2 scored **95.0% accuracy [87.8–98.0% CI]**, **0.0% false approvals (0/49)**, **12.9% false rejections (4/31)**, and **0.873 evidence macro F1** (`benchmarks/results_challenge_phase2.json`). After adding general Maven, Gradle, Playwright, and 3-equals banner support, post-refinement Phase 3 scored **97.5% accuracy**, **0.0% false approvals (0/49)**, **6.5% false rejections (2/31)**, and **0.956 evidence macro F1** (`benchmarks/results_challenge_phase3.json`).
+>
+> **Disclosure:** All benchmark datasets are assistant-authored synthetic fixtures, not independent human-labelled production evidence. Live LLM evaluation is opt-in and has not been executed (`benchmarks/live_eval.py`). Real-world sanitized evaluation is implemented in `benchmarks/real_world_eval.py` and marked `pending` awaiting human annotation.
 
 ### Reproduce
 
 ```sh
-python benchmarks/run_benchmark.py --split all --label phase2
+python benchmarks/run_benchmark.py --split all --label phase3
 python -m pytest -q
 ```
 

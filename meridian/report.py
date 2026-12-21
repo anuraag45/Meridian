@@ -71,10 +71,16 @@ class Report:
                     if i.severity in levels
                 ],
             )
+        def _req_label(r):
+            rid = getattr(r, "id", "") or ""
+            if rid and not r.text.upper().startswith(rid.upper()):
+                return f"{rid} {r.text}"
+            return r.text
+
         yield (
             "Requirement coverage",
             [
-                f"{r.status} · {r.id or ''} {r.text} · plan {r.plan} / task {r.task or '—'} / walkthrough {r.walkthrough or '—'}"
+                f"{r.status} · {_req_label(r)} · plan {r.plan} / task {r.task or '—'} / walkthrough {r.walkthrough or '—'}"
                 + (f" · match {r.match_method}" if getattr(r, "match_method", "") else "")
                 for r in a.requirements
             ],

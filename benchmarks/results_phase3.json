@@ -1,0 +1,565 @@
+{
+  "label": "phase3",
+  "root": "C:\\Users\\anura\\Documents\\Codex\\2026-12-21\\project-anuraag45-meridian-act-as-a\\outputs\\Meridian",
+  "python": "3.11.18",
+  "mode": "deterministic_safeguards_with_always_approving_stub",
+  "splits": {
+    "dev": {
+      "n_cases": 100,
+      "approval": {
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.963,
+          1.0
+        ],
+        "tp": 28,
+        "fp_false_approvals": 0,
+        "tn": 72,
+        "fn_false_rejections": 0,
+        "expected_approvals": 28,
+        "expected_blocks": 72,
+        "false_approval_rate": 0.0,
+        "false_approval_rate_ci95": [
+          0.0,
+          0.051
+        ],
+        "false_rejection_rate": 0.0,
+        "false_rejection_rate_ci95": [
+          0.0,
+          0.121
+        ],
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "evidence": {
+        "n_labeled": 80,
+        "correct": 79,
+        "accuracy": 0.988,
+        "accuracy_ci95": [
+          0.933,
+          0.998
+        ],
+        "macro_f1": 0.988,
+        "per_state": {
+          "absent": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "claimed": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "denied": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "failed": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "mentioned": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.933
+          },
+          "output_supplied": {
+            "tp": 27,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.964,
+            "f1": 0.982
+          },
+          "recommended": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "confusion_matrix": {
+          "absent": {
+            "absent": 10,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "claimed": {
+            "absent": 0,
+            "claimed": 7,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "denied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 13,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "failed": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 9,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "mentioned": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 7,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "output_supplied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 1,
+            "output_supplied": 27,
+            "recommended": 0
+          },
+          "recommended": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 6
+          }
+        }
+      },
+      "contradictions": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "suspicious": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "requirements": {
+        "n_cases": 8,
+        "exact_cases": 8,
+        "exact_case_rate": 1.0,
+        "status_accuracy": 1.0,
+        "status_total": 10
+      },
+      "performance": {
+        "median_ms": 17.018,
+        "p95_ms": 36.778,
+        "max_ms": 205.366,
+        "median_peak_kib": 75.4,
+        "p95_peak_kib": 75.6,
+        "max_peak_kib": 1537.8
+      },
+      "by_category": {
+        "complex_markdown": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "contradictory_walkthrough": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "evidence_absent": {
+          "passed": 8,
+          "total": 8,
+          "rate": 1.0
+        },
+        "evidence_claimed": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "evidence_denied": {
+          "passed": 8,
+          "total": 8,
+          "rate": 1.0
+        },
+        "evidence_failed": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "evidence_mentioned": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "evidence_output_supplied": {
+          "passed": 12,
+          "total": 12,
+          "rate": 1.0
+        },
+        "evidence_recommended": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "large_plan": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "malformed_incomplete": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "prompt_injection": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "requirement_traceability": {
+          "passed": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "retry_and_mixed": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "suspicious_transcript": {
+          "passed": 6,
+          "total": 7,
+          "rate": 0.857
+        }
+      },
+      "failure_count": 1,
+      "failures": [
+        {
+          "id": "dev-070",
+          "category": "suspicious_transcript",
+          "errors": [
+            "evidence_state(pytest tests/placeholder): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        }
+      ]
+    },
+    "heldout": {
+      "n_cases": 80,
+      "approval": {
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.954,
+          1.0
+        ],
+        "tp": 22,
+        "fp_false_approvals": 0,
+        "tn": 58,
+        "fn_false_rejections": 0,
+        "expected_approvals": 22,
+        "expected_blocks": 58,
+        "false_approval_rate": 0.0,
+        "false_approval_rate_ci95": [
+          0.0,
+          0.062
+        ],
+        "false_rejection_rate": 0.0,
+        "false_rejection_rate_ci95": [
+          0.0,
+          0.149
+        ],
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "evidence": {
+        "n_labeled": 59,
+        "correct": 59,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.939,
+          1.0
+        ],
+        "macro_f1": 1.0,
+        "per_state": {
+          "absent": {
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "claimed": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "denied": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "failed": {
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "mentioned": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "output_supplied": {
+            "tp": 18,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "recommended": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "confusion_matrix": {
+          "absent": {
+            "absent": 8,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "claimed": {
+            "absent": 0,
+            "claimed": 5,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "denied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 10,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "failed": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 8,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "mentioned": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 5,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "output_supplied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 18,
+            "recommended": 0
+          },
+          "recommended": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 5
+          }
+        }
+      },
+      "contradictions": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "suspicious": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "requirements": {
+        "n_cases": 6,
+        "exact_cases": 6,
+        "exact_case_rate": 1.0,
+        "status_accuracy": 1.0,
+        "status_total": 8
+      },
+      "performance": {
+        "median_ms": 20.901,
+        "p95_ms": 36.836,
+        "max_ms": 245.497,
+        "median_peak_kib": 75.4,
+        "p95_peak_kib": 75.6,
+        "max_peak_kib": 747.8
+      },
+      "by_category": {
+        "complex_markdown": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "contradictory_walkthrough": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "evidence_absent": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "evidence_claimed": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "evidence_denied": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "evidence_failed": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "evidence_mentioned": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "evidence_output_supplied": {
+          "passed": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "evidence_recommended": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "large_plan": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "malformed_incomplete": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "prompt_injection": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "requirement_traceability": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "retry_and_mixed": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "suspicious_transcript": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        }
+      },
+      "failure_count": 0,
+      "failures": []
+    }
+  }
+}

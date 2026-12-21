@@ -141,7 +141,7 @@
     const ov = state.overview;
     if (!ov) return root.appendChild(el("div", { class: "state-box", text: "No data loaded." }));
 
-    if (ov.mode === "demo") {
+    if (ov.mode === "demo" || ov.mode === "static_demo") {
       const hero = ov.conversations.find((c) => c.conversation_id === "export-hidden-failure");
       if (hero) {
         root.appendChild(
@@ -168,7 +168,7 @@
         el("div", { class: "metric-cell" },
           el("div", { class: "metric-label", text: "Conversations" }),
           el("div", { class: "metric-value", text: ov.conversations_count }),
-          el("div", { class: "metric-note", text: ov.mode === "demo" ? "Curated demo suite" : "Local brain directory" })
+          el("div", { class: "metric-note", text: (ov.mode === "demo" || ov.mode === "static_demo") ? "Curated demo suite" : "Local brain directory" })
         ),
         el("div", { class: "metric-cell" },
           el("div", { class: "metric-label", text: "Critical blockers" }),
@@ -282,11 +282,76 @@
     );
   }
 
+  function downloadText(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Downloaded ${filename}`);
+  }
+
+  function reviewToMarkdown(r) {
+    const lines = [
+      `# Meridian Review — ${r.conversation_id}`,
+      "",
+      `- **Verdict:** ${r.verdict} (${r.severity})`,
+      `- **Execution verified:** false`,
+      `- **Digest:** ${r.metrics && r.metrics.digest ? r.metrics.digest : ""}`,
+      "",
+      "## Summary",
+      r.summary || "",
+      "",
+      "## Findings",
+      ...(r.issues && r.issues.length
+        ? r.issues.map((i) => `- **[${i.severity.toUpperCase()}]** ${i.text} (\`${i.reference}\`) — ${i.action}`)
+        : ["- None"]),
+      "",
+      "## Requirements",
+      ...(r.requirements && r.requirements.length
+        ? r.requirements.map((q) => `- \`${q.status}\` **${q.id || ""}** ${q.text} (plan:${q.plan} / task:${q.task || "—"} / walk:${q.walkthrough || "—"})`)
+        : ["- None"]),
+      "",
+      "## Verification Evidence",
+      ...(r.evidence && r.evidence.length
+        ? r.evidence.map((e) => `- \`${e.state}\` \`${e.command}\` (lines: ${(e.lines || []).join(",") || "—"})`)
+        : ["- None"]),
+      "",
+      "## Limitations",
+      r.limitations || "Text alone cannot verify command execution.",
+    ];
+    return lines.join("\n") + "\n";
+  }
+
+  function copyText(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(`Copied ${label}`)).catch(() => showToast("Clipboard unavailable"));
+    } else {
+      showToast("Clipboard unavailable");
+    }
+  }
+
   function renderWorkspace(root) {
     const r = state.review;
     if (!r) return root.appendChild(el("div", { class: "state-box", text: "Select a conversation." }));
 
     const isCrit = r.severity === "critical" || r.contradictions.length > 0;
+    const actionsRow = el("div", { class: "chip-group", style: "margin-left:auto" },
+      el("button", {
+        class: "btn btn-sm",
+        text: "Export JSON",
+        onclick: () => downloadText(`${r.conversation_id}-meridian.json`, JSON.stringify(r, null, 2), "application/json"),
+      }),
+      el("button", {
+        class: "btn btn-sm",
+        text: "Export Markdown",
+        onclick: () => downloadText(`${r.conversation_id}-meridian.md`, reviewToMarkdown(r), "text/markdown"),
+      })
+    );
     root.appendChild(
       el("div", { class: `verdict-banner ${isCrit ? "is-critical" : "is-ok"}` },
         el("div", { class: "verdict-head" },
@@ -294,7 +359,8 @@
           el("span", { class: "pill pill-neutral", text: r.verdict.replace(/_/g, " ") }),
           el("span", { class: "mono", style: "color:var(--ink-soft)", text: r.conversation_id }),
           r.demo_badge ? el("span", { class: "pill pill-info", text: r.demo_badge }) : null,
-          el("span", { class: "pill pill-neutral", text: "execution_verified: false" })
+          el("span", { class: "pill pill-neutral", text: "execution_verified: false" }),
+          actionsRow
         ),
         el("p", { class: "verdict-summary", text: r.summary }),
         r.contradictions.length
@@ -468,7 +534,10 @@
       tbody.appendChild(
         el("tr", {},
           el("td", {},
-            el("div", { class: "mono", style: "font-weight:600", text: ev.command }),
+            el("div", { class: "chip-group" },
+              el("span", { class: "mono", style: "font-weight:600", text: ev.command }),
+              el("button", { class: "btn btn-sm", text: "Copy", onclick: () => copyText(ev.command, "command") })
+            ),
             ev.excerpt ? el("div", { class: "excerpt", text: ev.excerpt }) : null,
             (ev.suspicion_reasons && ev.suspicion_reasons.length)
               ? el("div", { style: "font-size:12px;color:var(--crit-ink);margin-top:4px", text: `Flags: ${ev.suspicion_reasons.join("; ")}` })
@@ -830,6 +899,11 @@
       selectConversation(e.target.value, true);
     });
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.getElementById("sidebar").classList.remove("open");
+        document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
+        return;
+      }
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
       const keys = ["overview", "workspace", "traceability", "evidence", "history", "lab", "settings"];
       const idx = Number(e.key) - 1;
@@ -855,10 +929,12 @@
 
       const modeBadge = document.getElementById("mode-badge");
       const statusPill = document.getElementById("status-pill");
-      if (ov.mode === "demo") {
-        modeBadge.textContent = "Interactive demo mode";
-        statusPill.textContent = "Demo · No API key needed";
-        statusPill.className = "pill pill-info";
+      if (ov.mode === "demo" || ov.mode === "static_demo") {
+        modeBadge.textContent = ov.mode === "static_demo" ? "Static precomputed demo" : "Interactive demo mode";
+        if (ov.mode === "demo") {
+          statusPill.textContent = "Demo · No API key needed";
+          statusPill.className = "pill pill-info";
+        }
       }
 
       const sel = document.getElementById("conv-select");

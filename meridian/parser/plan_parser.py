@@ -341,7 +341,7 @@ def _parse_bullet_list(tokens: list[Token]) -> list[str]:
         elif tok.type == "list_item_close":
             inside_item = False
             depth -= 1
-        elif tok.type == "inline" and inside_item:
+        elif tok.type == "inline" and (inside_item or "`" in tok.content):
             text = _extract_inline_text(tok).strip()
             if text:
                 bullets.append(text)
@@ -364,7 +364,7 @@ def _parse_user_review(tokens: list[Token]) -> list[str]:
             inside_item = True
         elif tok.type == "list_item_close":
             inside_item = False
-        elif tok.type == "inline" and inside_item:
+        elif tok.type == "inline" and (inside_item or "`" in tok.content):
             text = _extract_inline_text(tok).strip()
             if text:
                 bullets.append(text)
@@ -500,12 +500,14 @@ def _parse_verification_plan(tokens: list[Token]) -> dict[str, list[str]]:
             i += 3
             continue
 
-        if current_sub:
+        if current_sub or tok.type in ("fence","inline","list_item_open"):
+            current_sub = current_sub or "General"
+            result.setdefault(current_sub, [])
             if tok.type == "list_item_open":
                 inside_item = True
             elif tok.type == "list_item_close":
                 inside_item = False
-            elif tok.type == "inline" and inside_item:
+            elif tok.type == "inline" and (inside_item or "`" in tok.content):
                 text = _extract_inline_text(tok).strip()
                 if text:
                     result[current_sub].append(text)
@@ -562,7 +564,7 @@ def _parse_source(source: str) -> ImplementationPlan:
     user_review = _parse_user_review(sections.get("User Review Required", []))
     open_questions = _parse_open_questions(sections.get("Open Questions", []))
     proposed_changes = _parse_proposed_changes(sections.get("Proposed Changes", []))
-    verification_plan = _parse_verification_plan(sections.get("Verification Plan", []))
+    verification_plan = _parse_verification_plan([t for k,v in sections.items() if k.casefold() in ("verification plan","verification","testing") for t in v])
 
     return ImplementationPlan(
         title=title,

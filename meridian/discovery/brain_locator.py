@@ -117,9 +117,9 @@ def _build_artifacts(subdir: Path) -> ConversationArtifacts:
     return ConversationArtifacts(
         conversation_id=subdir.name,
         brain_dir=subdir,
-        implementation_plan_path=plan_candidate if plan_candidate.is_file() else None,
-        task_path=task_candidate if task_candidate.is_file() else None,
-        walkthrough_path=walkthrough_candidate if walkthrough_candidate.is_file() else None,
+        implementation_plan_path=plan_candidate if plan_candidate.is_file() and not plan_candidate.is_symlink() else None,
+        task_path=task_candidate if task_candidate.is_file() and not task_candidate.is_symlink() else None,
+        walkthrough_path=walkthrough_candidate if walkthrough_candidate.is_file() and not walkthrough_candidate.is_symlink() else None,
     )
 
 
@@ -147,11 +147,11 @@ def list_conversations(base_dir: Path | None = None) -> list[ConversationArtifac
     """
     root = base_dir if base_dir is not None else _default_base_dir()
 
-    if not root.exists():
+    if not root.is_dir():
         return []
 
-    subdirs = [entry for entry in root.iterdir() if entry.is_dir()]
-    subdirs.sort(key=_mtime, reverse=True)
+    subdirs = [entry for entry in root.iterdir() if entry.is_dir() and not entry.is_symlink()]
+    subdirs.sort(key=lambda d: (_mtime(d), d.name), reverse=True)
 
     return [_build_artifacts(d) for d in subdirs]
 

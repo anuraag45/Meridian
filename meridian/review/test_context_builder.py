@@ -254,6 +254,7 @@ class TestToLlmPayload:
         ctx = build_review_context(arts)
         payload = to_llm_payload(ctx)
         assert set(payload.keys()) == {
+            "inspection",
             "conversation_id",
             "plan",
             "tasks",

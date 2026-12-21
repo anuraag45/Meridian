@@ -1,55 +1,4 @@
-"""
-meridian/review/evidence_checker.py
---------------------------------------
-Deterministically check whether verification commands listed in an
-:class:`~meridian.parser.plan_parser.ImplementationPlan` actually appear
-(were demonstrated) in the corresponding
-:class:`~meridian.parser.walkthrough_parser.Walkthrough`.
-
-No LLM calls are made here — this is pure string logic.  The result is a
-list of :class:`EvidenceItem` objects that gets injected into the LLM prompt
-so the model reasons with certainty instead of guessing.
-
-Public API
-----------
-- :class:`EvidenceItem`                — one command + its demonstrated flag.
-- :func:`extract_verification_commands` — pull commands from a plan's
-  ``verification_plan`` dict.
-- :func:`find_unparseable_entries`     — identify raw verification_plan entries
-  containing 3+ backticks that yielded zero extracted commands.
-- :func:`collect_walkthrough_text`     — flatten a walkthrough to a single
-  searchable string.
-- :func:`check_verification_evidence`  — orchestrate both and return a list
-  of :class:`EvidenceItem`.
-
-Command extraction rules
-------------------------
-Each string value in ``plan.verification_plan``'s lists may be:
-
-1. **A fenced code block** (`` ```...``` ``) — every non-empty, non-comment
-   line inside the fence is extracted as a separate command candidate.
-   Comment lines are those whose first non-whitespace character is ``#``.
-
-2. **Inline code** (`` `...` ``) — the backtick-delimited content is
-   extracted as a candidate, *only* when the content contains at least one
-   space character.  This heuristic filters out bare path/filename
-   references like ``tests/fixtures/`` while keeping real shell commands
-   like ``black --check app/`` or ``pytest tests/ -v``.
-
-3. **Plain prose** — skipped entirely.  Bullets like
-   ``"No regressions introduced."`` are not commands.
-
-Duplicates are removed, preserving the order of first appearance.  Each
-extracted candidate is stripped of surrounding whitespace.
-
-Evidence detection
-------------------
-A command is considered *demonstrated* when its exact stripped string
-appears as a **standalone word/command** anywhere in the collected walkthrough
-text (case-sensitive), followed by a valid boundary character (whitespace,
-newline, closing backtick, or punctuation: ``. , ! ? : ; )``) or end-of-string.
-"""
-
+"""Classify untrusted verification text. No execution or attestation."""
 from __future__ import annotations
 
 import dataclasses
@@ -67,26 +16,14 @@ if TYPE_CHECKING:
 
 @dataclasses.dataclass
 class EvidenceItem:
-    """
-    One verification command paired with its evidence status.
-
-    Attributes
-    ----------
-    command:
-        The extracted command string exactly as it appeared inside a fenced
-        block or inline-code span in the plan's verification section.
-    demonstrated:
-        ``True`` when *command* appears with a valid word boundary in the
-        collected walkthrough text; ``False`` otherwise.
-    """
-
     command: str
-    demonstrated: bool
+    demonstrated: bool  # Legacy presence flag only. Never proof of execution.
+    state: str = "absent"
+    lines: tuple[int, ...] = ()
+    contradictory: bool = False
+    suspicious: bool = False
+    execution_verified: bool = False
 
-
-# ---------------------------------------------------------------------------
-# Internal helpers
-# ---------------------------------------------------------------------------
 
 # Matches a complete fenced code block: opening fence, content, closing fence.
 # The content group (group 1) is everything between the fences.
@@ -111,14 +48,14 @@ def _commands_from_fenced(text: str) -> list[str]:
     """
     results: list[str] = []
     for m in _FENCED_BLOCK_RE.finditer(text):
-        block_content = m.group(1)
+        block_content = join_lines(m.group(1))
         for line in block_content.splitlines():
             stripped = line.strip()
             if not stripped:
                 continue
             if stripped.startswith("#"):
                 continue
-            results.append(stripped)
+            results.append(stripped.removeprefix("$ "))
     return results
 
 
@@ -165,36 +102,69 @@ def _deduplicate(items: list[str]) -> list[str]:
     return result
 
 
+def join_lines(text: str) -> str:
+    return re.sub(r"[ \t]+[\\^][ \t]*\r?\n[ \t]*", " ", text)
+
+
+DENIAL = re.compile(r"\b(?:never|not|no|didn['’]t|wasn['’]t|haven['’]t|couldn['’]t|unable to|skipped|unrun|without running)\b", re.I)
+OUTPUT = re.compile(r"\b(?:\d+ (?:passed|failed|errors?)|exit (?:code )?\d+|PASS|FAIL|OK|FAILED|ERROR)\b", re.I)
+FAILURE = re.compile(r"\b(?:[1-9]\d* (?:failed|errors?)|exit (?:code )?[1-9]\d*|fail(?:ed|ure)?|error)\b", re.I)
+
+
+def classify(cmd: str, text: str) -> EvidenceItem:
+    result = EvidenceItem(cmd, False)
+    if not cmd or not text:
+        return result
+    pattern = re.compile(r"(?<![\w./\\-])" + re.escape(cmd) + r"(?=$|[\s\x60,!?;:)]+|\.(?:\s|$))")
+    states, refs = set(), []
+    rows = text.splitlines()
+    example = False
+    for i, raw in enumerate(rows):
+        line = raw.strip()
+        if re.search(r"\b(example|sample|hypothetical|illustration|mock|fabricated|simulated|fake)\b", line, re.I):
+            example = True
+        elif not line or line.startswith("#"):
+            example = False
+        if cmd not in line:
+            continue
+        for match in pattern.finditer(line):
+            before, after = line[:match.start()], line[match.end():]
+            if re.match(r"\s+(?:-|/|[.\w]+[/\\.]|&&|\|)", after):
+                continue
+            clause = re.split(r"[;.!?] |\bbut\b", before)[-1] + " " + re.split(r"[;.!?] |\bbut\b", after)[0]
+            next_line = rows[i+1].strip() if i+1 < len(rows) else ""
+            output = next_line if OUTPUT.search(next_line) and not next_line.startswith(("$", "#")) and cmd not in next_line else ""
+            detail = clause + " " + output
+            if example or line.startswith(">"):
+                state = "mentioned"
+                result.suspicious = True
+            elif DENIAL.search(clause):
+                state = "denied"
+            elif re.search(r"\b(should|would|could|please|recommend\w*|will|must|todo|try|plan to|need to)\b|^[-* ]*run\b", clause, re.I):
+                state = "recommended"
+            elif FAILURE.search(re.sub(r"\b0 (failed|errors?)\b", "", detail, flags=re.I)):
+                state = "failed"
+            elif output or re.search(r"\b(\d+ passed|exit (code )?0)\b", clause, re.I):
+                state = "output_supplied"
+            elif re.search(r"\b(ran|executed|passed|succeeded|completed|invoked)\b", clause, re.I) or before.endswith("$ "):
+                state = "claimed"
+            else:
+                state = "mentioned"
+            states.add(state)
+            if len(refs)<32 and i+1 not in refs:
+                refs.append(i+1)
+    result.lines = tuple(refs)
+    result.demonstrated = bool(states)
+    result.contradictory = bool(("denied" in states and states & {"claimed","output_supplied","failed"}) or ("failed" in states and "output_supplied" in states))
+    result.suspicious |= result.contradictory
+    result.state = next((s for s in ("failed","denied","output_supplied","claimed","recommended","mentioned") if s in states),"absent")
+    return result
+
+
 def _is_demonstrated(cmd: str, wt_text: str) -> bool:
-    """
-    Return True if *cmd* appears in *wt_text* followed by a valid word boundary.
+    """Deprecated compatibility check for textual presence only."""
+    return classify(cmd, join_lines(wt_text)).demonstrated
 
-    A valid boundary character immediately following *cmd* is:
-    - end of string
-    - whitespace or newline
-    - closing backtick
-    - punctuation mark: . , ! ? : ; )
-    """
-    if not cmd or not wt_text:
-        return False
-
-    valid_terminators = {" ", "\t", "\n", "\r", "`", ".", ",", "!", "?", ":", ";", ")"}
-    cmd_len = len(cmd)
-    start = 0
-
-    while True:
-        idx = wt_text.find(cmd, start)
-        if idx == -1:
-            return False
-        end_idx = idx + cmd_len
-        if end_idx == len(wt_text) or wt_text[end_idx] in valid_terminators or wt_text[end_idx].isspace():
-            return True
-        start = idx + 1
-
-
-# ---------------------------------------------------------------------------
-# Public API
-# ---------------------------------------------------------------------------
 
 def extract_verification_commands(plan: "ImplementationPlan | None") -> list[str]:
     """
@@ -334,7 +304,7 @@ def check_verification_evidence(
     wt_text = collect_walkthrough_text(walkthrough)
 
     return [
-        EvidenceItem(command=cmd, demonstrated=_is_demonstrated(cmd, wt_text))
+        classify(cmd, join_lines(wt_text))
         for cmd in commands
     ]
 

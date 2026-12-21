@@ -3,3 +3,4 @@
 
 hooks/* text eol=lf
 examples/reviews/**/*.md text eol=lf
+benchmarks/*.json text eol=lf

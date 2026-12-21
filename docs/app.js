@@ -256,7 +256,7 @@
             el("div", { style: "font-size:12.5px;font-weight:500", text: item.text }),
             el("div", { class: "mono", style: "font-size:11.5px;color:var(--ink-soft)", text: `${item.conversation_id} · ${item.reference}` })
           ),
-          el("button", { class: "btn btn-sm", text: "Open", onclick: () => jumpToRef(item.reference, item.conversation_id) })
+          el("button", { class: "btn btn-sm nowrap", style: "flex-shrink:0", text: "Open", onclick: () => jumpToRef(item.reference, item.conversation_id) })
         )
       );
     }

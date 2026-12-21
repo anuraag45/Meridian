@@ -10,14 +10,12 @@ All tests run against a temp SQLite database path (never touching the real
 from __future__ import annotations
 
 import sqlite3
-import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from meridian.persistence.store import (
-    ReviewRecord,
     get_history,
     save_review,
 )

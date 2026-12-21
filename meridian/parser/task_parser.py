@@ -46,11 +46,9 @@ Public API
 from __future__ import annotations
 
 import dataclasses
-import json
 import re
 import sys
 from enum import Enum
-from typing import TYPE_CHECKING
 
 from markdown_it import MarkdownIt
 from markdown_it.token import Token

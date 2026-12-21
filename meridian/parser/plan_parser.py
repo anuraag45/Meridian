@@ -249,7 +249,7 @@ def _extract_inline_text(inline_token: Token) -> str:
             href = ""
             if child.attrs:
                 href = child.attrs.get("href", "")
-            parts.append(f"[")
+            parts.append("[")
             parts.append(href)  # will be overridden by link_close text join
         elif ct == "link_close":
             parts.append("]")

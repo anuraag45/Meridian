@@ -15,11 +15,11 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
-from meridian.cli import main, _artifact_indicator, _run_review_for_conversation
+from meridian.cli import main, _artifact_indicator
 from meridian.discovery.brain_locator import ConversationArtifacts
 from meridian.review.llm_reviewer import Verdict, ScoredIssue
 from meridian.persistence.store import ReviewRecord

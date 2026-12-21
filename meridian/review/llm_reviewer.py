@@ -164,7 +164,7 @@ def get_provider(provider_name: str | None = None) -> ReviewProvider:
         return CompatibleProvider(os.getenv("MERIDIAN_API_KEY", ""))
     if provider_name != "gemini":
         raise RuntimeError(
-            f"Unknown provider '{provider_name}'. Currently supported: gemini. "
+            f"Unknown provider '{provider_name}'. Currently supported: gemini, compatible. "
             "(Additional providers can be added later — see MERIDIAN_STANDARDS.md.)"
         )
 
@@ -182,24 +182,7 @@ def get_provider(provider_name: str | None = None) -> ReviewProvider:
     return provider_class(api_key=api_key)
 
 
-# Module-level constant — change here to swap models project-wide.
-# We choose gemini-3.1-flash-lite as the default model because it is Google's
-# modern multimodal model, supports structured outputs, and has a free tier.
-#
-# Model names on Gemini's API have a history of deprecation with short notice
-# (see: gemini-2.5-flash retired without triggering any error until called).
-# If review() starts failing with a 404 ClientError mentioning a model is
-# 'no longer available', check https://ai.google.dev/gemini-api/docs/deprecations
-# for the current recommended replacement before assuming it's a code bug.
-#
-# Switched from gemini-3.5-flash to gemini-3.1-flash-lite on 2026-07-10 due to
-# persistent 503 ServerError 'high demand' responses from gemini-3.5-flash
-# shortly after its GA release — flash-lite tier models generally have higher
-# request capacity. If flash-lite also becomes unreliable, this project's
-# multi-provider abstraction work (see MERIDIAN_STANDARDS.md priority queue
-# item 6) is the intended long-term fix, not further single-model swapping.
-# ---------------------------------------------------------------------------
-
+# Backward-compatible default. MERIDIAN_MODEL overrides it for each client.
 MODEL_NAME = GeminiProvider.MODEL_NAME
 
 # ---------------------------------------------------------------------------

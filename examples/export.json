@@ -1,0 +1,98 @@
+{
+  "conversation_id": "export",
+  "fingerprints": {
+    "implementation_plan.md": "fbec43107aedc83775d5efa0def9a8a53bb3c74be5a92f1e8fc23a9e2260187e",
+    "task.md": "5f1fbbb02905298d1d2e0d94450ff0396543c4c99a5e0654a37394d122b8bbcd",
+    "walkthrough.md": "4204040a21858d0b9d233ba47622f54497250ad893f82cb422dd4c351bf9141a"
+  },
+  "missing_or_unreadable": [],
+  "tasks": {
+    "done": 1,
+    "pending": 1,
+    "in_progress": 0
+  },
+  "requirements": [
+    {
+      "text": "REQ-1 Export selected rows",
+      "plan": 3,
+      "task": 1,
+      "walkthrough": 3,
+      "status": "linked"
+    },
+    {
+      "text": "REQ-2 Preserve Unicode headers",
+      "plan": 4,
+      "task": 2,
+      "walkthrough": null,
+      "status": "partial"
+    }
+  ],
+  "evidence": [
+    {
+      "command": "pytest tests/export",
+      "state": "denied",
+      "lines": [
+        4
+      ],
+      "contradictory": false,
+      "suspicious": false,
+      "execution_verified": false
+    }
+  ],
+  "issues": [
+    {
+      "text": "Incomplete task",
+      "severity": "critical",
+      "reference": "task.md:2",
+      "action": "Finish the task or revise the agreed scope.",
+      "source": "rule"
+    },
+    {
+      "text": "Requirement partial",
+      "severity": "critical",
+      "reference": "implementation_plan.md:4",
+      "action": "Link a completed task and walkthrough claim with the same requirement ID.",
+      "source": "rule"
+    },
+    {
+      "text": "Verification denied \u2014 pytest tests/export",
+      "severity": "critical",
+      "reference": "walkthrough.md:4",
+      "action": "Check independent CI logs and document the actual outcome.",
+      "source": "rule"
+    },
+    {
+      "text": "walkthrough.md claims completion despite open items in task.md",
+      "severity": "critical",
+      "reference": "walkthrough.md",
+      "action": "Reconcile the conflicting statements.",
+      "source": "rule"
+    }
+  ],
+  "contradictions": [
+    "walkthrough.md claims completion despite open items in task.md"
+  ],
+  "diagnostics": [],
+  "verdict": "REVIEW_REQUIRED",
+  "summary": "4 blockers. 1 of 2 requirements linked. Inspect the artifacts before accepting changes.",
+  "severity": "critical",
+  "metrics": {
+    "digest": "d4251d4e61d0982d6b3f589d414f96dcca2a72c56676f8bb7ca45658342a9063",
+    "distribution": {
+      "critical": 4,
+      "moderate": 0,
+      "minor": 0
+    },
+    "linked": 1,
+    "requirements": 2
+  },
+  "execution_verified": false,
+  "limitations": "Text cannot verify execution or implementation. Links use IDs or literal wording. Human review required offline.",
+  "follow_up": "Inspect the diff and independent CI results for the exact commit. Resolve discrepancies before approval.",
+  "command_mentions": [
+    {
+      "command": "pytest tests/export",
+      "mentioned": true
+    }
+  ]
+}

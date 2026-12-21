@@ -1,0 +1,41 @@
+{
+  "by_state": {
+    "absent": {
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "claimed": {
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "denied": {
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "failed": {
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "mentioned": {
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "output_supplied": {
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "recommended": {
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "cases": 16,
+  "expected_approvals": 3,
+  "false_approvals": 0,
+  "false_rejections": 0,
+  "correct_labels": 16,
+  "correct_requirement_sets": 16,
+  "consistent": 16,
+  "median_ms": 1.839,
+  "tokens": null
+}

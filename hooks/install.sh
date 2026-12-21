@@ -7,7 +7,7 @@ if [ -z "$REPO_ROOT" ]; then
     exit 1
 fi
 
-HOOKS_DIR="$REPO_ROOT/.git/hooks"
+HOOKS_DIR=$(git rev-parse --git-path hooks)
 if [ ! -d "$HOOKS_DIR" ]; then
     echo "❌ Error: Git hooks directory not found at $HOOKS_DIR" >&2
     exit 1
@@ -18,6 +18,10 @@ TARGET_HOOK="$HOOKS_DIR/pre-push"
 
 # Copy hooks/pre-push to .git/hooks/pre-push
 # Copy is used instead of symlink to ensure maximum compatibility on Windows git-bash configurations
+if [ -e "$TARGET_HOOK" ] || [ -L "$TARGET_HOOK" ]; then
+    echo "Existing pre-push hook found. Integrate hooks/pre-push manually." >&2
+    exit 1
+fi
 cp "$SOURCE_HOOK" "$TARGET_HOOK"
 if [ $? -ne 0 ]; then
     echo "❌ Error: Failed to copy pre-push hook to $TARGET_HOOK" >&2

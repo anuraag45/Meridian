@@ -1,55 +1,23 @@
-# Meridian Git Hooks
+# Explicit push review
 
-This directory contains version-controlled git hooks and setup utilities for Meridian.
+From the repository root, run `sh hooks/install.sh` in a POSIX shell or Git Bash. Installation refuses to replace another pre-push hook. Inspect `git config --get core.hooksPath` for custom hook locations.
 
-## Pre-Push Hook (`pre-push`)
+Choose the conversation that corresponds to the staged work and inspect the actual commit and its CI results. Run the offline inspection and copy `metrics.digest` from JSON. Exit 1 is intentional.
 
-The pre-push hook runs Meridian's automated review command (`review --no-loop`) before a `git push` is executed. It validates the latest Antigravity conversation and gates the push based on the review verdict.
-
-### Exit Conditions & Handling
-1. **APPROVED (Exit 0)**: The push is allowed.
-2. **CHANGES REQUESTED / REJECTED (Exit 1)**: The push is blocked. You must resolve outstanding checklist tasks or missing walkthrough/plan artifacts.
-3. **TOOL FAILURE (Exit 2)**: The push is blocked (fails closed) to ensure unverified code is not pushed.
-4. **NO CONVERSATIONS / FAIL OPEN**: If no Antigravity conversations are present, it treats it as a non-Antigravity project, prints an information notice, and allows the push.
-
-### Installation
-
-To install the hook, run the installation script from the root of the repository:
 ```sh
-sh hooks/install.sh
+python -m meridian.offline examples/reviews/search
 ```
 
-*(Alternatively, you can manually copy `hooks/pre-push` to `.git/hooks/pre-push` and make it executable with `chmod +x .git/hooks/pre-push`)*
+For your own push, bind the inspected snapshot to the intended commit in the shell running Git. Replace all example values. Use absolute paths for a custom conversation root.
 
-### Environment Variables
-
-The review hook requires the `GEMINI_API_KEY` environment variable to be available in the shell execution context where you run `git push`. If you use GUI-based git clients (like GitKraken, VS Code, or Sourcetree) or run git commands from terminal sessions without your shell profile loaded, ensure that `GEMINI_API_KEY` is exported globally or loaded where git is run.
-
-### Bypassing Checks
-
-If you need to intentionally override or skip the pre-push hook check, use the `--no-verify` flag:
 ```sh
-git push --no-verify
+export MERIDIAN_HOOK_BASE_DIR=/absolute/path/to/brain
+export MERIDIAN_CONVERSATION_ID=your-conversation-id
+export MERIDIAN_COMMIT="$(git rev-parse HEAD)"
+export MERIDIAN_DIGEST=copy-the-inspected-digest
+sh hooks/pre-push </dev/null
 ```
 
-### Manual Testing
+The last command is a manual trial and requests a fresh model review. The hook requires configured provider access. It blocks missing bindings, a different HEAD, refs pointing elsewhere, deletions, changed artifacts, non-approval and tool errors. It never searches output for an approval phrase. Rebind after changing the commit or artifacts. Explicit binding is an operator assertion that the artifacts correspond to that commit. It cannot prove correspondence or replace CI. Normal unbound CLI reviews are not reusable push authorizations.
 
-You can manually test the hook behavior without triggering a real `git push` by using the `MERIDIAN_HOOK_BASE_DIR` environment variable. This overrides the brain directory checked by the hook.
-
-> [!IMPORTANT]
-> The `MERIDIAN_HOOK_BASE_DIR` environment variable (and `--base-dir` in Meridian's CLI) expects the **parent directory** containing conversation-id subfolders (e.g. the `brain` folder), not the path to one specific conversation folder directly.
-
-#### Concrete Examples:
-
-- **Scenario A (approved)**:
-  ```sh
-  MERIDIAN_HOOK_BASE_DIR=/path/to/a/real/approved/conversation/parent/dir sh hooks/pre-push
-  ```
-- **Scenario B (changes_requested/rejected)**:
-  ```sh
-  MERIDIAN_HOOK_BASE_DIR=/path/to/a/real/changes-requested/conversation/parent/dir sh hooks/pre-push
-  ```
-- **Scenario C (fail-open, no conversations)**:
-  ```sh
-  MERIDIAN_HOOK_BASE_DIR=/path/to/an/empty/temp/dir sh hooks/pre-push
-  ```
+For CI, pass `--conversation-id`, `--expect-digest`, `--format json` and `--no-loop` to `python -m meridian.cli review`. Supply the digest through a trusted job input. The included workflow runs tests and a mocked evaluation only. Never expose provider credentials to untrusted pull request code. Git supports bypassing local hooks with `--no-verify`, so enforce required checks on the server.

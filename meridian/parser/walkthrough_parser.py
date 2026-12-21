@@ -306,7 +306,7 @@ def parse_walkthrough(file_path: str) -> Walkthrough:
     Walkthrough
         Structured representation of the walkthrough.
     """
-    with open(file_path, encoding="utf-8") as fh:
+    with open(file_path, encoding="utf-8-sig") as fh:
         source = fh.read()
     return _parse_source(source)
 
@@ -319,7 +319,7 @@ def _parse_source(source: str) -> Walkthrough:
     inline strings directly without touching the filesystem.
     """
     md = MarkdownIt()
-    tokens = md.parse(source)
+    tokens = md.parse(source.removeprefix("\ufeff"))
 
     # -----------------------------------------------------------------------
     # Pass 1 — extract the title from the first h1 heading.
@@ -342,7 +342,7 @@ def _parse_source(source: str) -> Walkthrough:
     # -----------------------------------------------------------------------
     # Pass 2 — walk tokens after the title, collecting intro and sections.
     # -----------------------------------------------------------------------
-    intro_tokens: list[Token] = []
+    intro_tokens: list[Token] = tokens[:max(0,title_end_idx-3)]
     sections: list[WalkthroughSection] = []
 
     # State for the current numbered section.

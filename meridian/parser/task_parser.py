@@ -46,11 +46,9 @@ Public API
 from __future__ import annotations
 
 import dataclasses
-import json
 import re
 import sys
 from enum import Enum
-from typing import TYPE_CHECKING
 
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
@@ -272,10 +270,8 @@ def _parse_checklist_items(tokens: list[Token]) -> list[TaskItem]:
     # Stack maps depth → parent TaskItem (or None for root).
     # Index 0 always represents the root level (depth 0).
     root_items: list[TaskItem] = []
-    # depth_stack[d] = list that owns items at depth d
-    depth_stack: dict[int, list[TaskItem]] = {0: root_items}
-
     i = 0
+    parents: dict[int, TaskItem] = {}
     current_item_depth: int | None = None
 
     while i < len(tokens):
@@ -287,6 +283,7 @@ def _parse_checklist_items(tokens: list[Token]) -> list[TaskItem]:
             # (bullet_list_open also has a level).  Depth = level // 2.
             raw_depth = tok.level
             depth = raw_depth // 2
+            parents={d:parent for d,parent in parents.items() if d<depth}
             current_item_depth = depth
             i += 1
             continue
@@ -300,30 +297,9 @@ def _parse_checklist_items(tokens: list[Token]) -> list[TaskItem]:
                 status = _parse_status(marker)
                 item = TaskItem(text=text, status=status, depth=current_item_depth)
 
-                # Attach to the correct parent list.
-                if current_item_depth == 0:
-                    root_items.append(item)
-                    depth_stack[0] = root_items
-                else:
-                    parent_depth = current_item_depth - 1
-                    # Walk up until we find a parent level with items.
-                    while parent_depth >= 0 and parent_depth not in depth_stack:
-                        parent_depth -= 1
-                    parent_list = depth_stack.get(parent_depth, root_items)
-                    if parent_list:
-                        parent_list[-1].children.append(item)
-                    else:
-                        # Orphaned deeper item — promote to root.
-                        root_items.append(item)
-
-                # Register this depth's child list for future children.
-                depth_stack[current_item_depth] = (
-                    item.children
-                    if current_item_depth > 0
-                    else root_items
-                )
-                # Point the *next* depth level at this item's children list.
-                depth_stack[current_item_depth + 1] = item.children
+                parent = parents[max(parents)] if parents else None
+                (parent.children if parent else root_items).append(item)
+                parents[current_item_depth]=item
 
             current_item_depth = None
             i += 1
@@ -361,7 +337,7 @@ def parse_task_checklist(file_path: str) -> TaskChecklist:
     TaskChecklist
         Structured representation of the checklist.
     """
-    with open(file_path, encoding="utf-8") as fh:
+    with open(file_path, encoding="utf-8-sig") as fh:
         source = fh.read()
     return _parse_source(source)
 
@@ -373,7 +349,7 @@ def _parse_source(source: str) -> TaskChecklist:
     Shared by :func:`parse_task_checklist` and the test suite.
     """
     md = MarkdownIt()
-    tokens = md.parse(source)
+    tokens = md.parse(source.removeprefix("\ufeff"))
 
     title = ""
     sections: list[TaskSection] = []

@@ -24,9 +24,9 @@ when optional artifact files are absent.
 from __future__ import annotations
 
 import dataclasses
-import json
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from meridian.review.inspection import Inspection, analyze, read_files
 
 if TYPE_CHECKING:
     # Only imported during type-checking; real imports happen inside functions
@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 # Data model
 # ---------------------------------------------------------------------------
+
 
 @dataclasses.dataclass
 class ReviewContext:
@@ -74,11 +75,13 @@ class ReviewContext:
     walkthrough: "Walkthrough | None"
     missing_artifacts: list[str]
     evidence_check: "list[EvidenceItem]"
+    inspection: Inspection | None = None
 
 
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def build_review_context(artifacts) -> ReviewContext:  # type: ignore[no-untyped-def]
     """
@@ -97,55 +100,40 @@ def build_review_context(artifacts) -> ReviewContext:  # type: ignore[no-untyped
         result in ``None`` fields and their names added to
         ``missing_artifacts``; no exception is raised.
     """
-    missing: list[str] = []
+    from meridian.parser.plan_parser import _parse_source as parse_plan
+    from meridian.parser.task_parser import _parse_source as parse_tasks
+    from meridian.parser.walkthrough_parser import _parse_source as parse_walk
+    from meridian.review.evidence_checker import extract_verification_commands
 
-    # ---- implementation_plan.md --------------------------------------------
-    plan = None
-    try:
-        from meridian.discovery.brain_locator import load_plan_for_conversation
-        plan = load_plan_for_conversation(artifacts)
-    except Exception:
-        plan = None
-    if plan is None:
-        missing.append("implementation_plan.md")
-
-    # ---- task.md -----------------------------------------------------------
-    tasks = None
-    if artifacts.task_path is not None:
+    result = Inspection(artifacts.conversation_id)
+    docs = read_files(
+        [
+            artifacts.implementation_plan_path,
+            artifacts.task_path,
+            getattr(artifacts, "walkthrough_path", None),
+        ],
+        result,
+    )
+    parsed = []
+    for (name, text), parser in zip(docs.items(), (parse_plan, parse_tasks, parse_walk)):
         try:
-            from meridian.parser.task_parser import parse_task_checklist
-            tasks = parse_task_checklist(str(artifacts.task_path))
-        except Exception:
-            tasks = None
-    if tasks is None:
-        missing.append("task.md")
-
-    # ---- walkthrough.md ----------------------------------------------------
-    walkthrough = None
-    walkthrough_path: Path | None = getattr(artifacts, "walkthrough_path", None)
-    if walkthrough_path is not None:
-        try:
-            from meridian.parser.walkthrough_parser import parse_walkthrough
-            walkthrough = parse_walkthrough(str(walkthrough_path))
-        except Exception:
-            walkthrough = None
-    if walkthrough is None:
-        missing.append("walkthrough.md")
-
-    # ---- evidence check (deterministic, never raises) --------------------
-    try:
-        from meridian.review.evidence_checker import check_verification_evidence
-        evidence_check = check_verification_evidence(plan, walkthrough)
-    except Exception:
-        evidence_check = []
-
+            parsed.append(parser(text) if text else None)
+        except (ValueError, IndexError, RecursionError, KeyError, TypeError) as exc:
+            parsed.append(None)
+            if name not in result.missing_or_unreadable:
+                result.missing_or_unreadable.append(name)
+            result.block("Parser failure", name, "Inspect Markdown structure.")
+            result.diagnostics.append(f"{name} / {type(exc).__name__}")
+    plan, tasks, walk = parsed
+    analyze(result, docs, extract_verification_commands(plan))
     return ReviewContext(
-        conversation_id=artifacts.conversation_id,
-        plan=plan,
-        tasks=tasks,
-        walkthrough=walkthrough,
-        missing_artifacts=missing,
-        evidence_check=evidence_check,
+        result.conversation_id,
+        plan,
+        tasks,
+        walk,
+        result.missing_or_unreadable,
+        result.evidence,
+        result,
     )
 
 
@@ -180,16 +168,12 @@ def to_llm_payload(context: ReviewContext) -> dict:
     """
     return {
         "conversation_id": context.conversation_id,
+        "inspection": dataclasses.asdict(context.inspection) if context.inspection else None,
         "plan": dataclasses.asdict(context.plan) if context.plan is not None else None,
         "tasks": dataclasses.asdict(context.tasks) if context.tasks is not None else None,
         "walkthrough": (
-            dataclasses.asdict(context.walkthrough)
-            if context.walkthrough is not None
-            else None
+            dataclasses.asdict(context.walkthrough) if context.walkthrough is not None else None
         ),
         "missing_artifacts": context.missing_artifacts,
-        "evidence_check": [
-            {"command": item.command, "demonstrated": item.demonstrated}
-            for item in context.evidence_check
-        ],
+        "evidence_check": [dataclasses.asdict(item) for item in context.evidence_check],
     }

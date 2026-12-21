@@ -10,14 +10,12 @@ All tests run against a temp SQLite database path (never touching the real
 from __future__ import annotations
 
 import sqlite3
-import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from meridian.persistence.store import (
-    ReviewRecord,
     get_history,
     save_review,
 )
@@ -132,14 +130,14 @@ class TestPersistenceStore:
         records = get_history(db_path=db_path)
         assert records == []
 
-    def test_save_review_swallows_db_error_and_prints_warning(self, capsys):
+    def test_save_review_swallows_db_error_and_prints_warning(self, db_path, capsys):
         """save_review should catch exceptions, print a warning to stderr, and never propagate."""
         verdict = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
 
         # Mock sqlite3.connect to raise a DB error.
         with patch("sqlite3.connect", side_effect=sqlite3.Error("Mocked Connection Error")):
             # Should not raise.
-            save_review("conv-err", verdict, [], db_path=Path("/invalid/path"))
+            save_review("conv-err", verdict, [], db_path=db_path)
 
         captured = capsys.readouterr()
         assert "Warning: could not save review to history" in captured.err

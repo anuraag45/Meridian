@@ -459,7 +459,7 @@ class TestBuildUserMessage:
 
 class TestEvidenceCheckInUserMessage:
     """
-    The VERIFIED EVIDENCE CHECK block is rendered in _build_user_message and
+    The TEXT EVIDENCE CHECK block is rendered in _build_user_message and
     appears BEFORE the missing-artifacts warning and the JSON payload.
     """
 
@@ -485,14 +485,14 @@ class TestEvidenceCheckInUserMessage:
         result = _render_evidence_check(
             [{"command": "pytest tests/ -v", "demonstrated": True}]
         )
-        assert "✅" in result
+        assert "MENTION" in result
         assert "pytest tests/ -v" in result
 
     def test_render_not_demonstrated_shows_x(self):
         result = _render_evidence_check(
             [{"command": "black --check app/", "demonstrated": False}]
         )
-        assert "❌" in result
+        assert "NOT FOUND" in result
         assert "black --check app/" in result
         assert "NOT FOUND" in result
 
@@ -500,7 +500,7 @@ class TestEvidenceCheckInUserMessage:
         result = _render_evidence_check(
             [{"command": "ruff check .", "demonstrated": False}]
         )
-        assert "VERIFIED EVIDENCE CHECK" in result
+        assert "TEXT EVIDENCE CHECK" in result
 
     def test_render_multiple_commands(self):
         items = [
@@ -512,8 +512,8 @@ class TestEvidenceCheckInUserMessage:
         assert "pytest tests/ -v" in result
         assert "black --check app/" in result
         assert "ruff check app/" in result
-        assert result.count("✅") == 1
-        assert result.count("❌") == 2
+        assert result.count("MENTION") == 1
+        assert result.count("NOT FOUND") == 2
 
     # --- integration with _build_user_message ---
 
@@ -522,7 +522,7 @@ class TestEvidenceCheckInUserMessage:
             [{"command": "pytest tests/ -v", "demonstrated": True}]
         )
         msg = _build_user_message(payload)
-        assert "VERIFIED EVIDENCE CHECK" in msg
+        assert "TEXT EVIDENCE CHECK" in msg
         assert "pytest tests/ -v" in msg
 
     def test_evidence_check_before_json_block(self):
@@ -530,18 +530,18 @@ class TestEvidenceCheckInUserMessage:
             [{"command": "pytest tests/ -v", "demonstrated": True}]
         )
         msg = _build_user_message(payload)
-        check_pos = msg.index("VERIFIED EVIDENCE CHECK")
+        check_pos = msg.index("TEXT EVIDENCE CHECK")
         json_pos = msg.index("```json")
         assert check_pos < json_pos
 
     def test_evidence_check_before_missing_artifacts_warning(self):
-        """VERIFIED EVIDENCE CHECK must precede the ⚠️ MISSING ARTIFACTS warning."""
+        """TEXT EVIDENCE CHECK must precede the ⚠️ MISSING ARTIFACTS warning."""
         payload = self._payload_with_evidence(
             [{"command": "mypy .", "demonstrated": False}],
             missing=["walkthrough.md"],
         )
         msg = _build_user_message(payload)
-        check_pos = msg.index("VERIFIED EVIDENCE CHECK")
+        check_pos = msg.index("TEXT EVIDENCE CHECK")
         missing_pos = msg.index("MISSING")
         json_pos = msg.index("```json")
         assert check_pos < missing_pos < json_pos
@@ -557,14 +557,14 @@ class TestEvidenceCheckInUserMessage:
             [{"command": "pytest tests/ -v", "demonstrated": True}]
         )
         msg = _build_user_message(payload)
-        assert "✅" in msg
+        assert "MENTION" in msg
 
     def test_not_demonstrated_renders_x_in_full_message(self):
         payload = self._payload_with_evidence(
             [{"command": "black --check app/", "demonstrated": False}]
         )
         msg = _build_user_message(payload)
-        assert "❌" in msg
+        assert "NOT FOUND" in msg
         assert "NOT FOUND" in msg
 
 
@@ -1054,7 +1054,11 @@ class TestReviewProviderInterface:
             assert isinstance(provider, GeminiProvider)
             assert provider.api_key == "AIzaSyFakeKey"
             assert provider.model_name == "gemini-3.1-flash-lite"
-            mock_client.assert_called_once_with(api_key="AIzaSyFakeKey")
+            mock_client.assert_called_once()
+            options=mock_client.call_args.kwargs
+            assert options["api_key"]=="AIzaSyFakeKey"
+            assert options["http_options"].timeout==30000
+            assert options["http_options"].retry_options.attempts==1
 
     def test_get_provider_unknown(self):
         with pytest.raises(RuntimeError) as exc_info:

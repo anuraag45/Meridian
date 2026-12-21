@@ -1,31 +1,28 @@
 """Inspect artifact text without model calls, command execution or approval."""
+
 import argparse
-import json
 from pathlib import Path
 
-from meridian.discovery.brain_locator import ConversationArtifacts
-from meridian.review.context_builder import build_review_context
+from meridian.report import build, render
+from meridian.review.inspection import scan
+from meridian.review.provenance import import_junit_xml
 
 
-def inspect(folder: Path):
-    names = ("implementation_plan.md", "task.md", "walkthrough.md")
-    paths = [folder / name for name in names]
-    artifacts = ConversationArtifacts(folder.name, folder, *(p if p.is_file() else None for p in paths))
-    ctx = build_review_context(artifacts)
-    return {
-        "verdict": "REVIEW_REQUIRED",
-        "missing_or_unreadable": ctx.missing_artifacts,
-        "tasks": ctx.tasks.counts if ctx.tasks else None,
-        "command_mentions": [
-            {"command": item.command, "mentioned": item.demonstrated}
-            for item in ctx.evidence_check
-        ],
-        "execution_verified": False,
-    }
+def inspect(folder: Path, *, junit_paths=(), commit_sha: str = ""):
+    reports = tuple(import_junit_xml(Path(p), commit_sha=commit_sha) for p in junit_paths)
+    return build(scan(folder, junit_reports=reports)).data()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    print(json.dumps(inspect(parser.parse_args().folder), indent=2))
+    parser.add_argument("--format", choices=("json", "plain", "markdown", "html"), default="json")
+    parser.add_argument("--junit", action="append", default=[], type=Path, help="Import JUnit XML test report (unauthenticated).")
+    parser.add_argument("--commit", default="", help="Optional commit SHA associated with imported reports.")
+    args = parser.parse_args()
+    import sys
+
+    sys.stdout.reconfigure(encoding="utf-8")
+    reports = tuple(import_junit_xml(p, commit_sha=args.commit) for p in args.junit)
+    print(render(build(scan(args.folder, junit_reports=reports)), args.format))
     raise SystemExit(1)

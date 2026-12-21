@@ -22,8 +22,6 @@ import pytest
 
 from meridian.parser.walkthrough_parser import (
     Walkthrough,
-    WalkthroughSection,
-    WalkthroughSubsection,
     _parse_source,
 )
 

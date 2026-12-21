@@ -1,5 +1,8 @@
 # Meridian — Development Standards & Process
 
+> Current implementation note. See [validation](VALIDATION.md) and [README](README.md) for the review contract. Historical notes below predate the offline scanner, bounded inputs, explicit hook bindings and cited model findings. The standard-library scanner handles a Markdown subset to make offline operation independent of third-party packages. Full parsing still uses Markdown-it. Text matches never establish command execution.
+
+
 Read this file completely before writing or modifying any code in this project.
 
 ## What Meridian is

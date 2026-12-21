@@ -15,7 +15,6 @@ import dataclasses
 import pytest
 
 from meridian.parser.plan_parser import (
-    ChangeBlock,
     ImplementationPlan,
     _parse_source,
     resolve_file_uri,

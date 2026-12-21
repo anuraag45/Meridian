@@ -45,8 +45,8 @@ class ChangeBlock:
     category: str
     """The ``### N. Category Name`` heading this block belongs to."""
 
-    change_type: Literal["NEW", "MODIFY"]
-    """Either ``"NEW"`` or ``"MODIFY"``."""
+    change_type: Literal["NEW", "MODIFY", "DELETE"]
+    """Either ``"NEW"``, ``"MODIFY"``, or ``"DELETE"``."""
 
     filename: str
     """The display name extracted from the markdown link, e.g. ``"utils.py"``."""
@@ -108,7 +108,7 @@ class ImplementationPlan:
 _LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 # Matches the change-type tag at the start of a level-4 heading.
-_CHANGE_TYPE_RE = re.compile(r"\[(NEW|MODIFY)\]", re.IGNORECASE)
+_CHANGE_TYPE_RE = re.compile(r"\[(NEW|MODIFY|DELETE)\]", re.IGNORECASE)
 
 # Detects a Windows drive-letter at the start of the URL path component,
 # e.g. "/c:/project/file.py" (urlparse leaves the leading slash).
@@ -249,7 +249,7 @@ def _extract_inline_text(inline_token: Token) -> str:
             href = ""
             if child.attrs:
                 href = child.attrs.get("href", "")
-            parts.append(f"[")
+            parts.append("[")
             parts.append(href)  # will be overridden by link_close text join
         elif ct == "link_close":
             parts.append("]")
@@ -455,7 +455,7 @@ def _parse_proposed_changes(tokens: list[Token]) -> list[ChangeBlock]:
                 m_type = _CHANGE_TYPE_RE.search(heading_text)
                 if m_type:
                     raw_type = m_type.group(1).upper()
-                    current_change_type = "NEW" if raw_type == "NEW" else "MODIFY"
+                    current_change_type = raw_type if raw_type in ("NEW", "MODIFY", "DELETE") else None
                 else:
                     current_change_type = None  # unrecognised — skip body
 
@@ -500,12 +500,14 @@ def _parse_verification_plan(tokens: list[Token]) -> dict[str, list[str]]:
             i += 3
             continue
 
-        if current_sub:
+        if current_sub or tok.type in ("fence","inline","list_item_open"):
+            current_sub = current_sub or "General"
+            result.setdefault(current_sub, [])
             if tok.type == "list_item_open":
                 inside_item = True
             elif tok.type == "list_item_close":
                 inside_item = False
-            elif tok.type == "inline" and inside_item:
+            elif tok.type == "inline" and (inside_item or "`" in tok.content):
                 text = _extract_inline_text(tok).strip()
                 if text:
                     result[current_sub].append(text)
@@ -540,7 +542,7 @@ def parse_implementation_plan(file_path: str) -> ImplementationPlan:
     ImplementationPlan
         Structured representation of the file's contents.
     """
-    with open(file_path, encoding="utf-8") as fh:
+    with open(file_path, encoding="utf-8-sig") as fh:
         source = fh.read()
 
     return _parse_source(source)
@@ -554,7 +556,7 @@ def _parse_source(source: str) -> ImplementationPlan:
     and the test suite (which can pass inline strings directly).
     """
     md = MarkdownIt()
-    tokens = md.parse(source)
+    tokens = md.parse(source.removeprefix("\ufeff"))
 
     sections = _split_into_sections(tokens)
 
@@ -562,7 +564,7 @@ def _parse_source(source: str) -> ImplementationPlan:
     user_review = _parse_user_review(sections.get("User Review Required", []))
     open_questions = _parse_open_questions(sections.get("Open Questions", []))
     proposed_changes = _parse_proposed_changes(sections.get("Proposed Changes", []))
-    verification_plan = _parse_verification_plan(sections.get("Verification Plan", []))
+    verification_plan = _parse_verification_plan([t for k,v in sections.items() if k.casefold() in ("verification plan","verification","testing") for t in v])
 
     return ImplementationPlan(
         title=title,

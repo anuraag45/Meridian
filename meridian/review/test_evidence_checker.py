@@ -15,16 +15,14 @@ from __future__ import annotations
 
 import dataclasses
 
-import pytest
 
-from meridian.parser.plan_parser import ChangeBlock, ImplementationPlan
+from meridian.parser.plan_parser import ImplementationPlan
 from meridian.parser.walkthrough_parser import (
     Walkthrough,
     WalkthroughSection,
     WalkthroughSubsection,
 )
 from meridian.review.evidence_checker import (
-    EvidenceItem,
     check_verification_evidence,
     collect_walkthrough_text,
     extract_verification_commands,

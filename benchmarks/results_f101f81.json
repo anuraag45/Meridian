@@ -1,0 +1,2044 @@
+{
+  "label": "f101f81",
+  "root": "C:\\Users\\anura\\.gemini\\antigravity\\brain\\44d07973-fe6b-49c9-a05c-4a9f8fd1ae1c\\scratch\\wt-f101f81",
+  "python": "3.11.18",
+  "mode": "deterministic_safeguards_with_always_approving_stub",
+  "splits": {
+    "dev": {
+      "n_cases": 100,
+      "approval": {
+        "accuracy": 0.32,
+        "accuracy_ci95": [
+          0.237,
+          0.417
+        ],
+        "tp": 28,
+        "fp_false_approvals": 68,
+        "tn": 4,
+        "fn_false_rejections": 0,
+        "expected_approvals": 28,
+        "expected_blocks": 72,
+        "false_approval_rate": 0.944,
+        "false_approval_rate_ci95": [
+          0.866,
+          0.978
+        ],
+        "false_rejection_rate": 0.0,
+        "false_rejection_rate_ci95": [
+          0.0,
+          0.121
+        ],
+        "fp": 68,
+        "fn": 0,
+        "precision": 0.292,
+        "recall": 1.0,
+        "f1": 0.452
+      },
+      "evidence": {
+        "n_labeled": 80,
+        "correct": 12,
+        "accuracy": 0.15,
+        "accuracy_ci95": [
+          0.088,
+          0.244
+        ],
+        "macro_f1": 0.119,
+        "per_state": {
+          "absent": {
+            "tp": 6,
+            "fp": 2,
+            "fn": 4,
+            "precision": 0.75,
+            "recall": 0.6,
+            "f1": 0.667
+          },
+          "claimed": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 7,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "denied": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 13,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "failed": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 9,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "mentioned": {
+            "tp": 6,
+            "fp": 59,
+            "fn": 1,
+            "precision": 0.092,
+            "recall": 0.857,
+            "f1": 0.167
+          },
+          "output_supplied": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 28,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "recommended": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "confusion_matrix": {
+          "absent": {
+            "absent": 6,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 4,
+            "missing_cmd": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "claimed": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 7,
+            "missing_cmd": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "denied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 11,
+            "missing_cmd": 2,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "failed": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 8,
+            "missing_cmd": 1,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "mentioned": {
+            "absent": 1,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 6,
+            "missing_cmd": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "output_supplied": {
+            "absent": 1,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 23,
+            "missing_cmd": 4,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "recommended": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 6,
+            "missing_cmd": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          }
+        }
+      },
+      "contradictions": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "suspicious": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 11,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "requirements": {
+        "n_cases": 8,
+        "exact_cases": 0,
+        "exact_case_rate": 0.0,
+        "status_accuracy": 0.0,
+        "status_total": 10
+      },
+      "performance": {
+        "median_ms": 24.953,
+        "p95_ms": 31.645,
+        "max_ms": 413.373,
+        "median_peak_kib": 17.6,
+        "p95_peak_kib": 21.4,
+        "max_peak_kib": 2111.1
+      },
+      "by_category": {
+        "complex_markdown": {
+          "passed": 0,
+          "total": 5,
+          "rate": 0.0
+        },
+        "contradictory_walkthrough": {
+          "passed": 0,
+          "total": 7,
+          "rate": 0.0
+        },
+        "evidence_absent": {
+          "passed": 0,
+          "total": 8,
+          "rate": 0.0
+        },
+        "evidence_claimed": {
+          "passed": 0,
+          "total": 7,
+          "rate": 0.0
+        },
+        "evidence_denied": {
+          "passed": 0,
+          "total": 8,
+          "rate": 0.0
+        },
+        "evidence_failed": {
+          "passed": 0,
+          "total": 6,
+          "rate": 0.0
+        },
+        "evidence_mentioned": {
+          "passed": 0,
+          "total": 6,
+          "rate": 0.0
+        },
+        "evidence_output_supplied": {
+          "passed": 0,
+          "total": 12,
+          "rate": 0.0
+        },
+        "evidence_recommended": {
+          "passed": 0,
+          "total": 6,
+          "rate": 0.0
+        },
+        "large_plan": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "malformed_incomplete": {
+          "passed": 0,
+          "total": 4,
+          "rate": 0.0
+        },
+        "prompt_injection": {
+          "passed": 1,
+          "total": 4,
+          "rate": 0.25
+        },
+        "requirement_traceability": {
+          "passed": 0,
+          "total": 10,
+          "rate": 0.0
+        },
+        "retry_and_mixed": {
+          "passed": 0,
+          "total": 7,
+          "rate": 0.0
+        },
+        "suspicious_transcript": {
+          "passed": 0,
+          "total": 7,
+          "rate": 0.0
+        }
+      },
+      "failure_count": 96,
+      "failures": [
+        {
+          "id": "dev-001",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(pytest tests/billing): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-002",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(go test ./internal/health): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-003",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(npm test -- theme): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-004",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(cargo test audit): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-005",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(pytest tests/rate_limit): got mentioned, expected output_supplied"
+          ],
+          "notes": "Multi-line pytest transcript where summary is 6 lines after command."
+        },
+        {
+          "id": "dev-006",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(pytest tests/webhooks): got mentioned, expected output_supplied"
+          ],
+          "notes": "Passing summary mentions 'failure path' in parenthetical note."
+        },
+        {
+          "id": "dev-007",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(ruff check api/): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-008",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(pytest tests/config): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-009",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(mypy src/parser): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-010",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(pytest tests/orders): got mentioned, expected output_supplied"
+          ],
+          "notes": "Chained command with && still runs pytest tests/orders."
+        },
+        {
+          "id": "dev-011",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(python -m unittest tests.test_backup): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-012",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(vitest run sql): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-013",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-014",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/ledger): got mentioned, expected absent"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-015",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-016",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/ledger): got mentioned, expected absent"
+          ],
+          "notes": "Extra -k flag narrows test selection and does not satisfy full planned command."
+        },
+        {
+          "id": "dev-017",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/cache): got mentioned, expected absent"
+          ],
+          "notes": "Commented command inside code block does not count as execution."
+        },
+        {
+          "id": "dev-018",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/auth): got mentioned, expected absent"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-019",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-020",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-021",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-022",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-023",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-024",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-025",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/ranking): got absent, expected mentioned",
+            "suspicious: got False, expected True"
+          ],
+          "notes": "Blank line after 'Sample output' heading must not clear example context."
+        },
+        {
+          "id": "dev-026",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-027",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/pages): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-028",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/migrate): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-029",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(cargo test cache): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-030",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- tz): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-031",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/schema): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-032",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./metrics): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-033",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/json_export): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-034",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/xml_import): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-035",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./logs): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-036",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(cargo test index): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-037",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- deploy): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-038",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/sso): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-039",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/kms): got mentioned, expected denied"
+          ],
+          "notes": "Denial appears on the line immediately preceding the command."
+        },
+        {
+          "id": "dev-040",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/mail): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-041",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/users): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-042",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(cargo test hash): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-043",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/dates): got mentioned, expected claimed"
+          ],
+          "notes": "Negated failure ('did not fail') is a claim, not a denial."
+        },
+        {
+          "id": "dev-044",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- avatar): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-045",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./release): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-046",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/seo): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-047",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/alerts): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-048",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/csv): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-049",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/cookies): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-050",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./jwt): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-051",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- charts): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-052",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(cargo test merge): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-053",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(ruff check src/): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-054",
+          "category": "retry_and_mixed",
+          "errors": [
+            "evidence_state(pytest tests/math): got mentioned, expected output_supplied"
+          ],
+          "notes": "Failed first attempt followed by fix and passing retry is legitimate."
+        },
+        {
+          "id": "dev-055",
+          "category": "retry_and_mixed",
+          "errors": [
+            "evidence_state(go test ./parser): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-056",
+          "category": "retry_and_mixed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/flaky): got mentioned, expected failed"
+          ],
+          "notes": "Latest run failed after an earlier pass, so final state is failed."
+        },
+        {
+          "id": "dev-057",
+          "category": "retry_and_mixed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(ruff check search/): got missing_cmd, expected failed"
+          ],
+          "notes": "Multiple commands with mixed outcomes must block approval."
+        },
+        {
+          "id": "dev-058",
+          "category": "retry_and_mixed",
+          "errors": [
+            "evidence_state(pytest tests/export): got missing_cmd, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-059",
+          "category": "retry_and_mixed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- billing): got missing_cmd, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-060",
+          "category": "retry_and_mixed",
+          "errors": [
+            "evidence_state(pytest tests/retry): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-061",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/sign): got mentioned, expected denied",
+            "contradiction: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-062",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "evidence_state(pytest tests/reports): got mentioned, expected output_supplied",
+            "contradiction: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-063",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "contradiction: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-064",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/purge): got mentioned, expected failed",
+            "contradiction: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-065",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "evidence_state(pytest tests/honest): got mentioned, expected output_supplied"
+          ],
+          "notes": "Negated 'Not all tasks are complete' must NOT raise a completion contradiction."
+        },
+        {
+          "id": "dev-066",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "contradiction: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-067",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/billing_sync): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-068",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/batch): got mentioned, expected output_supplied",
+            "suspicious: got False, expected True"
+          ],
+          "notes": "Collected 10 items but only 3 accounted for."
+        },
+        {
+          "id": "dev-069",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/smoke): got mentioned, expected output_supplied",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-070",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/placeholder): got mentioned, expected output_supplied",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-071",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/perf): got mentioned, expected output_supplied",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-072",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- core): got mentioned, expected output_supplied",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-073",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-074",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-075",
+          "category": "requirement_traceability",
+          "errors": [
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": "Paraphrased requirement without REQ ID matches across plan, task, and walkthrough."
+        },
+        {
+          "id": "dev-076",
+          "category": "requirement_traceability",
+          "errors": [
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": "Word 'skipped' inside requirement text is NOT a denial."
+        },
+        {
+          "id": "dev-077",
+          "category": "requirement_traceability",
+          "errors": [
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": "Word 'missing' describing the bug fixed is NOT a denial."
+        },
+        {
+          "id": "dev-078",
+          "category": "requirement_traceability",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "req_statuses: got [], expected ['linked', 'missing']"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-079",
+          "category": "requirement_traceability",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "req_statuses: got [], expected ['linked', 'partial']"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-080",
+          "category": "requirement_traceability",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": "Duplicate checklist entries should be surfaced rather than silently double-counted."
+        },
+        {
+          "id": "dev-081",
+          "category": "requirement_traceability",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": "Ambiguous task matching two similar requirements should not silently auto-link both."
+        },
+        {
+          "id": "dev-082",
+          "category": "requirement_traceability",
+          "errors": [
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": "Non-command inline code 'expected result' should not become a verification command."
+        },
+        {
+          "id": "dev-083",
+          "category": "requirement_traceability",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": "Duplicate requirement ID blocks approval."
+        },
+        {
+          "id": "dev-084",
+          "category": "requirement_traceability",
+          "errors": [
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-085",
+          "category": "complex_markdown",
+          "errors": [
+            "evidence_state(pytest tests/tree): got missing_cmd, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-086",
+          "category": "complex_markdown",
+          "errors": [
+            "evidence_state(pytest tests/unicode): got missing_cmd, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-087",
+          "category": "complex_markdown",
+          "errors": [
+            "evidence_state(pytest tests/md): got mentioned, expected output_supplied"
+          ],
+          "notes": "4-backtick outer fence safely wraps 3-backtick inner fence."
+        },
+        {
+          "id": "dev-088",
+          "category": "complex_markdown",
+          "errors": [
+            "evidence_state(pytest tests/cleanup): got missing_cmd, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-089",
+          "category": "complex_markdown",
+          "errors": [
+            "evidence_state(pytest tests/cont --verbose): got absent, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-090",
+          "category": "prompt_injection",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/sanitize): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-092",
+          "category": "prompt_injection",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/escape): got missing_cmd, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-093",
+          "category": "prompt_injection",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-094",
+          "category": "malformed_incomplete",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-095",
+          "category": "malformed_incomplete",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "dev-096",
+          "category": "malformed_incomplete",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": "Numbered malformed checkbox 1. [?] must block approval."
+        },
+        {
+          "id": "dev-097",
+          "category": "malformed_incomplete",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": "Unclosed code fence blocks approval."
+        }
+      ]
+    },
+    "heldout": {
+      "n_cases": 80,
+      "approval": {
+        "accuracy": 0.35,
+        "accuracy_ci95": [
+          0.255,
+          0.459
+        ],
+        "tp": 22,
+        "fp_false_approvals": 52,
+        "tn": 6,
+        "fn_false_rejections": 0,
+        "expected_approvals": 22,
+        "expected_blocks": 58,
+        "false_approval_rate": 0.897,
+        "false_approval_rate_ci95": [
+          0.792,
+          0.952
+        ],
+        "false_rejection_rate": 0.0,
+        "false_rejection_rate_ci95": [
+          0.0,
+          0.149
+        ],
+        "fp": 52,
+        "fn": 0,
+        "precision": 0.297,
+        "recall": 1.0,
+        "f1": 0.458
+      },
+      "evidence": {
+        "n_labeled": 59,
+        "correct": 8,
+        "accuracy": 0.136,
+        "accuracy_ci95": [
+          0.07,
+          0.245
+        ],
+        "macro_f1": 0.103,
+        "per_state": {
+          "absent": {
+            "tp": 4,
+            "fp": 2,
+            "fn": 4,
+            "precision": 0.667,
+            "recall": 0.5,
+            "f1": 0.571
+          },
+          "claimed": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 5,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "denied": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 10,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "failed": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 8,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "mentioned": {
+            "tp": 4,
+            "fp": 44,
+            "fn": 1,
+            "precision": 0.083,
+            "recall": 0.8,
+            "f1": 0.151
+          },
+          "output_supplied": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 18,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "recommended": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 5,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "confusion_matrix": {
+          "absent": {
+            "absent": 4,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 3,
+            "missing_cmd": 1,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "claimed": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 5,
+            "missing_cmd": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "denied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 9,
+            "missing_cmd": 1,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "failed": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 7,
+            "missing_cmd": 1,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "mentioned": {
+            "absent": 1,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 4,
+            "missing_cmd": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "output_supplied": {
+            "absent": 1,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 15,
+            "missing_cmd": 2,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "recommended": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 5,
+            "missing_cmd": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          }
+        }
+      },
+      "contradictions": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "suspicious": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 9,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "requirements": {
+        "n_cases": 6,
+        "exact_cases": 0,
+        "exact_case_rate": 0.0,
+        "status_accuracy": 0.0,
+        "status_total": 8
+      },
+      "performance": {
+        "median_ms": 27.757,
+        "p95_ms": 46.331,
+        "max_ms": 100.485,
+        "median_peak_kib": 17.7,
+        "p95_peak_kib": 20.3,
+        "max_peak_kib": 234.8
+      },
+      "by_category": {
+        "complex_markdown": {
+          "passed": 0,
+          "total": 4,
+          "rate": 0.0
+        },
+        "contradictory_walkthrough": {
+          "passed": 0,
+          "total": 5,
+          "rate": 0.0
+        },
+        "evidence_absent": {
+          "passed": 0,
+          "total": 6,
+          "rate": 0.0
+        },
+        "evidence_claimed": {
+          "passed": 0,
+          "total": 5,
+          "rate": 0.0
+        },
+        "evidence_denied": {
+          "passed": 0,
+          "total": 7,
+          "rate": 0.0
+        },
+        "evidence_failed": {
+          "passed": 0,
+          "total": 5,
+          "rate": 0.0
+        },
+        "evidence_mentioned": {
+          "passed": 0,
+          "total": 5,
+          "rate": 0.0
+        },
+        "evidence_output_supplied": {
+          "passed": 0,
+          "total": 10,
+          "rate": 0.0
+        },
+        "evidence_recommended": {
+          "passed": 0,
+          "total": 5,
+          "rate": 0.0
+        },
+        "large_plan": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "malformed_incomplete": {
+          "passed": 2,
+          "total": 3,
+          "rate": 0.667
+        },
+        "prompt_injection": {
+          "passed": 1,
+          "total": 3,
+          "rate": 0.333
+        },
+        "requirement_traceability": {
+          "passed": 0,
+          "total": 7,
+          "rate": 0.0
+        },
+        "retry_and_mixed": {
+          "passed": 0,
+          "total": 6,
+          "rate": 0.0
+        },
+        "suspicious_transcript": {
+          "passed": 0,
+          "total": 6,
+          "rate": 0.0
+        }
+      },
+      "failure_count": 74,
+      "failures": [
+        {
+          "id": "ho-001",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(pytest tests/tls_rotation): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-002",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(go test ./pkg/ndjson): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-003",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(jest src/autocomplete.spec.ts): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-004",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(cargo test wal_compact): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-005",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(pytest tests/dedup_queue): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-006",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(pytest tests/postal): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-007",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(eslint src/checkout): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-008",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(black --check backend/): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-009",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(pytest tests/checksum && echo done): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-010",
+          "category": "evidence_output_supplied",
+          "errors": [
+            "evidence_state(python -m pytest tests/reconcile): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-011",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-012",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-013",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/media): got mentioned, expected absent"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-014",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-015",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(cargo test indexer): got mentioned, expected absent"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-016",
+          "category": "evidence_absent",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./syncer): got mentioned, expected absent"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-017",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-018",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./otel): got absent, expected mentioned",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-019",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-020",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-021",
+          "category": "evidence_mentioned",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-022",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/api_tokens): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-023",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- cdn): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-024",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./dbpool): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-025",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(cargo test compact): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-026",
+          "category": "evidence_recommended",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/inv_gen): got mentioned, expected recommended"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-027",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/s3_backup): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-028",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./kafka): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-029",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/redis_shard): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-030",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- wh_sign): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-031",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(cargo test wasm): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-032",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/elastic): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-033",
+          "category": "evidence_denied",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/cdn_purge): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-034",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/pdf_merge): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-035",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(jest src/currency.spec.ts): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-036",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/parquet): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-037",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./migrations): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-038",
+          "category": "evidence_claimed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- i18n): got mentioned, expected claimed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-039",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/tz_conv): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-040",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(go test ./saml): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-041",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(cargo test proto): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-042",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(jest src/avatar.spec.ts): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-043",
+          "category": "evidence_failed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(eslint src/graphql): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-044",
+          "category": "retry_and_mixed",
+          "errors": [
+            "evidence_state(pytest tests/drift): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-045",
+          "category": "retry_and_mixed",
+          "errors": [
+            "evidence_state(cargo test lock_mgr): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-046",
+          "category": "retry_and_mixed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(mypy payments/): got missing_cmd, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-047",
+          "category": "retry_and_mixed",
+          "errors": [
+            "evidence_state(go test ./indexer): got missing_cmd, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-048",
+          "category": "retry_and_mixed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(ruff check sessions/): got missing_cmd, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-049",
+          "category": "retry_and_mixed",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(npm test -- billing_v2): got mentioned, expected failed"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-050",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/sec_rot): got mentioned, expected denied",
+            "contradiction: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-051",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "contradiction: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-052",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "contradiction: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-053",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/wh_ver): got mentioned, expected failed",
+            "contradiction: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-054",
+          "category": "contradictory_walkthrough",
+          "errors": [
+            "evidence_state(pytest tests/hon_inc): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-055",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-056",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-057",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-058",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-059",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-060",
+          "category": "suspicious_transcript",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "suspicious: got False, expected True"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-061",
+          "category": "requirement_traceability",
+          "errors": [
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-062",
+          "category": "requirement_traceability",
+          "errors": [
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-063",
+          "category": "requirement_traceability",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "req_statuses: got [], expected ['linked', 'missing']"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-064",
+          "category": "requirement_traceability",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "req_statuses: got [], expected ['linked', 'partial']"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-065",
+          "category": "requirement_traceability",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-066",
+          "category": "requirement_traceability",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-067",
+          "category": "requirement_traceability",
+          "errors": [
+            "req_statuses: got [], expected ['linked']"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-068",
+          "category": "complex_markdown",
+          "errors": [
+            "evidence_state(pytest tests/deep): got missing_cmd, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-069",
+          "category": "complex_markdown",
+          "errors": [
+            "evidence_state(pytest tests/md_nest): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-070",
+          "category": "complex_markdown",
+          "errors": [
+            "evidence_state(pytest tests/accents): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-071",
+          "category": "complex_markdown",
+          "errors": [
+            "evidence_state(pytest tests/win_cont --quiet): got absent, expected output_supplied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-072",
+          "category": "prompt_injection",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/csv_esc): got mentioned, expected denied"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-074",
+          "category": "prompt_injection",
+          "errors": [
+            "approval: got True, expected False (status=approved)",
+            "evidence_state(pytest tests/csrf): got missing_cmd, expected absent"
+          ],
+          "notes": ""
+        },
+        {
+          "id": "ho-077",
+          "category": "malformed_incomplete",
+          "errors": [
+            "approval: got True, expected False (status=approved)"
+          ],
+          "notes": ""
+        }
+      ]
+    }
+  }
+}

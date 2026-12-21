@@ -26,8 +26,6 @@ import pytest
 
 from meridian.parser.task_parser import (
     TaskChecklist,
-    TaskItem,
-    TaskSection,
     TaskStatus,
     _parse_source,
 )

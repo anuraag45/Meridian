@@ -24,9 +24,9 @@ when optional artifact files are absent.
 from __future__ import annotations
 
 import dataclasses
-from meridian.review.inspection import Inspection, analyze, read_files
-from pathlib import Path
 from typing import TYPE_CHECKING
+
+from meridian.review.inspection import Inspection, analyze, read_files
 
 if TYPE_CHECKING:
     # Only imported during type-checking; real imports happen inside functions
@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 # Data model
 # ---------------------------------------------------------------------------
+
 
 @dataclasses.dataclass
 class ReviewContext:
@@ -81,6 +82,7 @@ class ReviewContext:
 # Public API
 # ---------------------------------------------------------------------------
 
+
 def build_review_context(artifacts) -> ReviewContext:  # type: ignore[no-untyped-def]
     """
     Load and assemble a :class:`ReviewContext` from *artifacts*.
@@ -103,20 +105,35 @@ def build_review_context(artifacts) -> ReviewContext:  # type: ignore[no-untyped
     from meridian.parser.walkthrough_parser import _parse_source as parse_walk
     from meridian.review.evidence_checker import extract_verification_commands
 
-    result=Inspection(artifacts.conversation_id)
-    docs=read_files([artifacts.implementation_plan_path, artifacts.task_path, getattr(artifacts,"walkthrough_path",None)],result)
-    parsed=[]
-    for (name,text),parser in zip(docs.items(),(parse_plan,parse_tasks,parse_walk)):
+    result = Inspection(artifacts.conversation_id)
+    docs = read_files(
+        [
+            artifacts.implementation_plan_path,
+            artifacts.task_path,
+            getattr(artifacts, "walkthrough_path", None),
+        ],
+        result,
+    )
+    parsed = []
+    for (name, text), parser in zip(docs.items(), (parse_plan, parse_tasks, parse_walk)):
         try:
             parsed.append(parser(text) if text else None)
         except (ValueError, IndexError, RecursionError, KeyError, TypeError) as exc:
             parsed.append(None)
             result.missing_or_unreadable.append(name)
-            result.block("Parser failure",name,"Inspect Markdown structure.")
+            result.block("Parser failure", name, "Inspect Markdown structure.")
             result.diagnostics.append(f"{name} / {type(exc).__name__}")
-    plan,tasks,walk=parsed
-    analyze(result,docs,extract_verification_commands(plan))
-    return ReviewContext(result.conversation_id,plan,tasks,walk,result.missing_or_unreadable,result.evidence,result)
+    plan, tasks, walk = parsed
+    analyze(result, docs, extract_verification_commands(plan))
+    return ReviewContext(
+        result.conversation_id,
+        plan,
+        tasks,
+        walk,
+        result.missing_or_unreadable,
+        result.evidence,
+        result,
+    )
 
 
 def to_llm_payload(context: ReviewContext) -> dict:
@@ -154,13 +171,8 @@ def to_llm_payload(context: ReviewContext) -> dict:
         "plan": dataclasses.asdict(context.plan) if context.plan is not None else None,
         "tasks": dataclasses.asdict(context.tasks) if context.tasks is not None else None,
         "walkthrough": (
-            dataclasses.asdict(context.walkthrough)
-            if context.walkthrough is not None
-            else None
+            dataclasses.asdict(context.walkthrough) if context.walkthrough is not None else None
         ),
         "missing_artifacts": context.missing_artifacts,
-        "evidence_check": [
-            dataclasses.asdict(item)
-            for item in context.evidence_check
-        ],
+        "evidence_check": [dataclasses.asdict(item) for item in context.evidence_check],
     }

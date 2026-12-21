@@ -341,7 +341,7 @@ def _parse_bullet_list(tokens: list[Token]) -> list[str]:
         elif tok.type == "list_item_close":
             inside_item = False
             depth -= 1
-        elif tok.type == "inline" and (inside_item or "`" in tok.content):
+        elif tok.type == "inline" and inside_item:
             text = _extract_inline_text(tok).strip()
             if text:
                 bullets.append(text)
@@ -364,7 +364,7 @@ def _parse_user_review(tokens: list[Token]) -> list[str]:
             inside_item = True
         elif tok.type == "list_item_close":
             inside_item = False
-        elif tok.type == "inline" and (inside_item or "`" in tok.content):
+        elif tok.type == "inline" and inside_item:
             text = _extract_inline_text(tok).strip()
             if text:
                 bullets.append(text)
@@ -542,7 +542,7 @@ def parse_implementation_plan(file_path: str) -> ImplementationPlan:
     ImplementationPlan
         Structured representation of the file's contents.
     """
-    with open(file_path, encoding="utf-8") as fh:
+    with open(file_path, encoding="utf-8-sig") as fh:
         source = fh.read()
 
     return _parse_source(source)
@@ -556,7 +556,7 @@ def _parse_source(source: str) -> ImplementationPlan:
     and the test suite (which can pass inline strings directly).
     """
     md = MarkdownIt()
-    tokens = md.parse(source)
+    tokens = md.parse(source.removeprefix("\ufeff"))
 
     sections = _split_into_sections(tokens)
 

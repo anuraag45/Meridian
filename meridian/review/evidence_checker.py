@@ -1,4 +1,5 @@
 """Classify untrusted verification text. No execution or attestation."""
+
 from __future__ import annotations
 
 import dataclasses
@@ -13,6 +14,7 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 # Data model
 # ---------------------------------------------------------------------------
+
 
 @dataclasses.dataclass
 class EvidenceItem:
@@ -70,7 +72,7 @@ def _commands_from_inline(text: str) -> list[str]:
     heuristic with an exception for common standalone test runners.
     """
     results: list[str] = []
-    for m in _INLINE_CODE_RE.finditer(text):
+    for m in _INLINE_CODE_RE.finditer(join_lines(text)):
         content = m.group(1).strip()
         if " " in content or content in {"pytest", "ctest", "tox"}:
             results.append(content)
@@ -103,12 +105,19 @@ def _deduplicate(items: list[str]) -> list[str]:
 
 
 def join_lines(text: str) -> str:
-    return re.sub(r"[ \t]+[\\^][ \t]*\r?\n[ \t]*", " ", text)
+    return re.sub(r"(?<![ \t])[ \t]+[\\^][ \t]*\r?\n[ \t]*", " ", text)
 
 
-DENIAL = re.compile(r"\b(?:never|not|no|didn['’]t|wasn['’]t|haven['’]t|couldn['’]t|unable to|skipped|unrun|without running)\b", re.I)
-OUTPUT = re.compile(r"\b(?:\d+ (?:passed|failed|errors?)|exit (?:code )?\d+|PASS|FAIL|OK|FAILED|ERROR)\b", re.I)
-FAILURE = re.compile(r"\b(?:[1-9]\d* (?:failed|errors?)|exit (?:code )?[1-9]\d*|fail(?:ed|ure)?|error)\b", re.I)
+DENIAL = re.compile(
+    r"\b(?:never|not|no|didn['’]t|wasn['’]t|haven['’]t|couldn['’]t|unable to|skipped|unrun|without running)\b",
+    re.I,
+)
+OUTPUT = re.compile(
+    r"\b(?:\d+ (?:passed|failed|errors?)|exit (?:code )?\d+|PASS|FAIL|OK|FAILED|ERROR)\b", re.I
+)
+FAILURE = re.compile(
+    r"\b(?:[1-9]\d* (?:failed|errors?)|exit (?:code )?[1-9]\d*|fail(?:ed|ure)?|error)\b", re.I
+)
 
 
 def classify(cmd: str, text: str) -> EvidenceItem:
@@ -119,51 +128,107 @@ def classify(cmd: str, text: str) -> EvidenceItem:
     states, refs = set(), []
     rows = text.splitlines()
     example = False
+    success_claim = False
     for i, raw in enumerate(rows):
         line = raw.strip()
-        if re.search(r"\b(example|sample|hypothetical|illustration|mock|fabricated|simulated|fake)\b", line, re.I):
+        if re.search(
+            r"\b(example|sample|hypothetical|illustration|mock|fabricated|simulated|fake)\b",
+            line,
+            re.I,
+        ):
             example = True
         elif not line or line.startswith("#"):
             example = False
         if cmd not in line:
             continue
+        if len(line) > 8192 or line.count(cmd) > 32:
+            result.suspicious = True
+            continue
         for match in pattern.finditer(line):
-            before, after = line[:match.start()], line[match.end():]
-            if re.match(r"\s+(?:-|/|[.\w]+[/\\.]|&&|\|)", after):
+            before, after = line[: match.start()], line[match.end() :]
+            if (
+                re.match(r"\s+(?:-|/|[.\w]+[/\\.]|&&|\|)", after)
+                or (
+                    re.match(r"\s+\w", after)
+                    and not re.match(
+                        r"\s+(?:was|is|has|had|did|failed|passed|succeeded|ran|returned|completed|with|and|for|to|not|should|must|exit|\d+)\b",
+                        after,
+                        re.I,
+                    )
+                )
+                or re.search(r"(?:python\d* -m|echo|sudo)\s+$", before)
+            ):
                 continue
-            clause = re.split(r"[;.!?] |\bbut\b", before)[-1] + " " + re.split(r"[;.!?] |\bbut\b", after)[0]
-            next_line = rows[i+1].strip() if i+1 < len(rows) else ""
-            output = next_line if OUTPUT.search(next_line) and not next_line.startswith(("$", "#")) and cmd not in next_line else ""
+            clause = (
+                re.split(r"[;.!?] |\bbut\b", before)[-1]
+                + " "
+                + re.split(r"[;.!?] |\bbut\b", after)[0]
+            )
+            next_line = rows[i + 1].strip() if i + 1 < len(rows) else ""
+            output = (
+                next_line
+                if OUTPUT.search(next_line)
+                and not next_line.startswith(("$", "#"))
+                and cmd not in next_line
+                else ""
+            )
             detail = clause + " " + output
+            if re.search(
+                r"\b(?:0 passed|0 tests|no tests ran|placeholder|simulated|fake|fabricated)\b",
+                detail,
+                re.I,
+            ):
+                result.suspicious = True
             if example or line.startswith(">"):
                 state = "mentioned"
                 result.suspicious = True
-            elif DENIAL.search(clause):
+            elif DENIAL.search(
+                re.sub(r"\bno (?:issues|errors|failures)\b", "", clause, flags=re.I)
+            ):
                 state = "denied"
-            elif re.search(r"\b(should|would|could|please|recommend\w*|will|must|todo|try|plan to|need to)\b|^[-* ]*run\b", clause, re.I):
+            elif re.search(
+                r"\b(should|would|could|please|recommend\w*|will|must|todo|try|plan to|need to)\b|^[-* ]*run\b",
+                clause,
+                re.I,
+            ):
                 state = "recommended"
             elif FAILURE.search(re.sub(r"\b0 (failed|errors?)\b", "", detail, flags=re.I)):
                 state = "failed"
             elif output or re.search(r"\b(\d+ passed|exit (code )?0)\b", clause, re.I):
                 state = "output_supplied"
-            elif re.search(r"\b(ran|executed|passed|succeeded|completed|invoked)\b", clause, re.I) or before.endswith("$ "):
+            elif re.search(
+                r"\b(ran|executed|passed|succeeded|completed|invoked)\b", clause, re.I
+            ) or before.endswith("$ "):
                 state = "claimed"
             else:
                 state = "mentioned"
+            if state == "claimed" and re.search(r"\b(passed|succeeded)\b", clause, re.I):
+                success_claim = True
             states.add(state)
-            if len(refs)<32 and i+1 not in refs:
-                refs.append(i+1)
+            if len(refs) < 32 and i + 1 not in refs:
+                refs.append(i + 1)
     result.lines = tuple(refs)
     result.demonstrated = bool(states)
-    result.contradictory = bool(("denied" in states and states & {"claimed","output_supplied","failed"}) or ("failed" in states and "output_supplied" in states))
+    result.contradictory = bool(
+        ("denied" in states and states & {"claimed", "output_supplied", "failed"})
+        or ("failed" in states and ("output_supplied" in states or success_claim))
+    )
     result.suspicious |= result.contradictory
-    result.state = next((s for s in ("failed","denied","output_supplied","claimed","recommended","mentioned") if s in states),"absent")
+    result.state = next(
+        (
+            s
+            for s in ("failed", "denied", "output_supplied", "claimed", "recommended", "mentioned")
+            if s in states
+        ),
+        "absent",
+    )
     return result
 
 
 def _is_demonstrated(cmd: str, wt_text: str) -> bool:
-    """Deprecated compatibility check for textual presence only."""
-    return classify(cmd, join_lines(wt_text)).demonstrated
+    """Whether a non-conflicting output example was supplied. No execution proof."""
+    item = classify(cmd, join_lines(wt_text))
+    return item.state == "output_supplied" and not item.suspicious
 
 
 def extract_verification_commands(plan: "ImplementationPlan | None") -> list[str]:
@@ -303,8 +368,5 @@ def check_verification_evidence(
 
     wt_text = collect_walkthrough_text(walkthrough)
 
-    return [
-        classify(cmd, join_lines(wt_text))
-        for cmd in commands
-    ]
-
+    wt_text = join_lines(wt_text)
+    return [classify(cmd, wt_text) for cmd in commands]

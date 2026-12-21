@@ -10,7 +10,7 @@ Coding agents write confident walkthroughs. Sometimes they claim *"all tasks are
 
 ## Try the 60-Second Demo (No API Key Required)
 
-- **Static precomputed demo:** `docs/index.html` (generated via `python scripts/export_static_demo.py` from real engine outputs on sanitized examples).
+- **Live interactive demo:** https://meridian-demo-sigma-drab.vercel.app (hosted on Vercel; precomputed from real Meridian engine outputs on sanitized sample conversations).
 - **Live local interactive demo (Python 3.10+, zero build step):**
 
 ```sh

@@ -1,7 +1,5 @@
-name: Deploy Static Demo (GitHub Pages)
+name: Deploy Static Demo (GitHub Pages - Manual Only While Repo Is Private)
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,8 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-pages@v5
-        continue-on-error: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs

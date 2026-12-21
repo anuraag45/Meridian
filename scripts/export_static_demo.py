@@ -132,7 +132,7 @@ window.__MERIDIAN_STATIC__ = """ + json.dumps(bundle, ensure_ascii=False, separa
     index_html = index_html.replace(
         '<span id="status-pill" class="pill pill-neutral">Offline engine</span>',
         '<div class="chip-group"><span id="status-pill" class="pill pill-info">Static Demo · Precomputed Results</span>'
-        '<a class="btn btn-sm nowrap" href="https://github.com/anuraag45/Meridian" target="_blank" rel="noopener noreferrer">GitHub</a></div>',
+        '<span class="pill pill-neutral nowrap" title="Source repository is currently private">Private Source</span></div>',
     )
     index_html = index_html.replace(
         '<p id="view-subtitle" class="page-sub">Deterministic consistency review for coding-agent artifacts.</p>',

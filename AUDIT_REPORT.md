@@ -1,3 +1,5 @@
+> Historical audit. See [the current findings and measured results](VALIDATION.md) for the review-integrity branch.
+
 # Meridian Comprehensive Audit Report
 
 **Audit date:** 2026-07-27  

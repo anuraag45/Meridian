@@ -431,7 +431,21 @@ def main(args_list: list[str] | None = None) -> int:
     dash = subparsers.add_parser("dashboard", help="Write a local offline HTML snapshot")
     dash.add_argument("--base-dir", type=Path)
     dash.add_argument("--output", type=Path, required=True)
+    serve = subparsers.add_parser("serve", help="Run the interactive local web dashboard (localhost only)")
+    serve.add_argument("--base-dir", type=Path, help="Conversation root directory.")
+    serve.add_argument("--demo", action="store_true", help="Launch recruiter-friendly demo with 3 curated examples.")
+    serve.add_argument("--port", type=int, default=8765, help="Localhost port (default 8765, use 0 for auto).")
+    serve.add_argument("--host", default="127.0.0.1", help="Bind address (defaults to loopback 127.0.0.1).")
     parsed_args = parser.parse_args(effective)
+    if parsed_args.command == "serve":
+        from meridian.server import serve as run_server
+
+        return run_server(
+            base_dir=parsed_args.base_dir,
+            demo=parsed_args.demo,
+            host=parsed_args.host,
+            port=parsed_args.port,
+        )
     if parsed_args.command == "dashboard":
         from meridian.dashboard import dashboard
 

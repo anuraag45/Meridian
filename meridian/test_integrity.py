@@ -174,7 +174,7 @@ def test_history_retention(folder, monkeypatch):
             [],
         )
     rows = get_history("search")
-    assert len(rows) == 2 and rows[0].version == 2 and rows[0].fingerprints
+    assert len(rows) == 2 and rows[0].version == 3 and rows[0].fingerprints
     assert "private" not in rows[0].summary
     assert compare(*rows)["new"] and compare(*rows)["resolved"]
     assert len(get_history(search="again")) == 1

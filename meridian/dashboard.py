@@ -78,7 +78,7 @@ def dashboard(root: Path | None):
     Python {sys.version.split()[0]} · Configured provider {provider} · Snapshot only · No model requests · 512 KiB per artifact</details></section></main>
     """
         + """<script>
-    const buttons=[...document.querySelectorAll('button')];
+    const buttons=[...document.querySelectorAll('aside button')];
     const filter=document.querySelector('#filter');
     function select(active){
       for(const b of buttons){

@@ -44,7 +44,24 @@ if TYPE_CHECKING:
 
 def _default_db_path() -> Path:
     """Return the default path to the SQLite history database."""
-    return Path(os.getenv("MERIDIAN_DB", Path.home() / ".meridian" / "history.db"))
+    env_db = os.getenv("MERIDIAN_DB")
+    if env_db:
+        return Path(env_db)
+    return Path.home() / ".meridian" / "history.db"
+
+
+def _guard_test_isolation(path: Path) -> None:
+    """Prevent accidental test writes to the user's real default database."""
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        real_default = (Path.home() / ".meridian" / "history.db").resolve()
+        try:
+            if path.resolve() == real_default:
+                raise RuntimeError(
+                    "Refusing to access real ~/.meridian/history.db during pytest. "
+                    "Set MERIDIAN_DB or pass an explicit temporary db_path."
+                )
+        except OSError:
+            pass
 
 
 # ---------------------------------------------------------------------------
@@ -91,6 +108,7 @@ class ReviewRecord:
     fingerprints: dict = dataclasses.field(default_factory=dict)
     version: int = 1
     metrics: dict = dataclasses.field(default_factory=dict)
+    provenance: list[dict] = dataclasses.field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -110,9 +128,11 @@ CREATE TABLE IF NOT EXISTS reviews (
 )
 """
 
+SCHEMA_VERSION = 3
+
 _INSERT_SQL = """
-INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity, fingerprints, version, metrics)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, 2, ?)
+INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity, fingerprints, version, metrics, provenance)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, 3, ?, ?)
 """
 
 
@@ -134,52 +154,88 @@ def _ensure_db(db_path: Path) -> sqlite3.Connection:
                 "fingerprints": "TEXT DEFAULT '{}'",
                 "version": "INTEGER DEFAULT 1",
                 "metrics": "TEXT DEFAULT '{}'",
+                "provenance": "TEXT DEFAULT '[]'",
             }.items():
                 if name not in columns:
                     conn.execute(f"ALTER TABLE reviews ADD COLUMN {name} {definition}")
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS conversation_time ON reviews(conversation_id,timestamp DESC,id DESC)"
             )
+            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         return conn
     except Exception:
         conn.close()
         raise
 
 
-def redact(value):
+def redact(value: str) -> str:
+    """Redact common credential/secret patterns from persisted text and logs."""
+    if not isinstance(value, str):
+        value = str(value)
+    # JSON / YAML quoted key-value secrets: "api_key": "...", 'token': '...'
     value = re.sub(
-        r"(?i)(bearer\s+|(?:api[_-]?key|token|password|secret)\s*[:=]\s*)\S+",
+        r"""(?i)(["']?(?:api[_-]?key|access[_-]?token|auth[_-]?token|token|password|passwd|secret|client[_-]?secret)["']?\s*[:=]\s*)(["'])([^"']+)\2""",
+        r"\1\2[redacted]\2",
+        value,
+    )
+    # Unquoted key-value and Bearer header values
+    value = re.sub(
+        r"(?i)(bearer\s+|(?:api[_-]?key|token|password|passwd|secret|authorization)\s*[:=]\s*)([^\s,;\"']+)",
         r"\1[redacted]",
         value,
     )
-    return re.sub(r"(?:AIza[\w-]{25,}|sk-[\w-]{15,}|ghp_\w{20,})", "[redacted]", value)
+    # Well-known token prefixes: Google, OpenAI/Anthropic, GitHub, AWS, Slack, JWT
+    return re.sub(
+        r"(?:AIza[\w-]{25,}|sk-ant-[\w-]{15,}|sk-[\w-]{15,}|ghp_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[\w-]{10,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,})",
+        "[redacted]",
+        value,
+    )
 
 
 def _row_to_record(row: tuple) -> ReviewRecord | None:
     """Convert a raw SQLite row tuple to a :class:`ReviewRecord`."""
-    (
-        rid,
-        conv_id,
-        ts,
-        status,
-        summary,
-        issues_json,
-        missing_json,
-        overall_sev,
-        hashes,
-        version,
-        metrics,
-    ) = row
+    if len(row) == 12:
+        (
+            rid,
+            conv_id,
+            ts,
+            status,
+            summary,
+            issues_json,
+            missing_json,
+            overall_sev,
+            hashes,
+            version,
+            metrics,
+            provenance_json,
+        ) = row
+    else:
+        (
+            rid,
+            conv_id,
+            ts,
+            status,
+            summary,
+            issues_json,
+            missing_json,
+            overall_sev,
+            hashes,
+            version,
+            metrics,
+        ) = row
+        provenance_json = "[]"
     try:
         issues = json.loads(issues_json)
         missing_artifacts = json.loads(missing_json)
         hashes = json.loads(hashes)
         metrics = json.loads(metrics)
+        provenance = json.loads(provenance_json or "[]")
         if (
             not isinstance(issues, list)
             or not isinstance(missing_artifacts, list)
             or not isinstance(metrics, dict)
             or not isinstance(hashes, dict)
+            or not isinstance(provenance, list)
         ):
             raise ValueError("Unexpected history shape")
         issues = [{"text": i, "severity": "moderate"} if isinstance(i, str) else i for i in issues]
@@ -204,6 +260,7 @@ def _row_to_record(row: tuple) -> ReviewRecord | None:
         fingerprints=hashes,
         version=version,
         metrics=metrics,
+        provenance=provenance,
     )
 
 
@@ -217,6 +274,7 @@ def save_review(
     verdict: "Verdict",
     missing_artifacts: list[str],
     db_path: Path | None = None,
+    provenance: list[dict] | None = None,
 ) -> None:
     """
     Persist *verdict* for *conversation_id* to the SQLite database.
@@ -239,6 +297,7 @@ def save_review(
     """
     try:
         path = db_path if db_path is not None else _default_db_path()
+        _guard_test_isolation(path)
         timestamp = datetime.now(timezone.utc).isoformat()
         conn = _ensure_db(path)
         with closing(conn), conn:
@@ -255,12 +314,19 @@ def save_review(
                                 "text": redact(i.text),
                                 "severity": i.severity,
                                 **(
-                                    {
-                                        "reference": i.reference,
-                                        "source": i.source,
-                                        "action": redact(i.action),
-                                    }
+                                    {"reference": i.reference}
                                     if getattr(i, "reference", None)
+                                    else {}
+                                ),
+                                **(
+                                    {"source": i.source}
+                                    if getattr(i, "source", None)
+                                    and (getattr(i, "reference", None) or i.source != "model")
+                                    else {}
+                                ),
+                                **(
+                                    {"action": redact(i.action)}
+                                    if getattr(i, "action", None)
                                     else {}
                                 ),
                             }
@@ -271,6 +337,7 @@ def save_review(
                     verdict.overall_severity,
                     json.dumps(getattr(verdict, "fingerprints", {})),
                     json.dumps(getattr(verdict, "metrics", {})),
+                    json.dumps(provenance or []),
                 ),
             )
             keep = int(os.getenv("MERIDIAN_KEEP", "0"))
@@ -319,33 +386,50 @@ def get_history(
     """
     try:
         path = db_path if db_path is not None else _default_db_path()
+        _guard_test_isolation(path)
 
         # If the database file doesn't exist yet, there's no history.
         if not path.exists():
             return []
 
-        conn = _ensure_db(path)
-
-        # Build query dynamically based on filter/limit.
-        sql = "SELECT id, conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity, fingerprints, version, metrics FROM reviews"
-        params: list[object] = []
-
-        if conversation_id is not None:
-            sql += " WHERE conversation_id = ?"
-            params.append(conversation_id)
-
-        if search:
-            sql += (
-                " AND " if params else " WHERE "
-            ) + "instr(lower(conversation_id || summary || issues),lower(?))>0"
-            params.append(search)
-        sql += " ORDER BY timestamp DESC, id DESC"
-
-        if limit is not None:
-            sql += " LIMIT ?"
-            params.append(limit)
-
+        # Read-only connection: never runs a write transaction or modifies an existing DB when querying history.
+        conn = sqlite3.connect(f"file:{path.resolve()}?mode=ro", uri=True)
         try:
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(reviews)")}
+            if not columns:
+                return []
+            select_cols = [
+                "id",
+                "conversation_id",
+                "timestamp",
+                "status",
+                "summary",
+                "issues",
+                "missing_artifacts",
+                "overall_severity" if "overall_severity" in columns else "'moderate' AS overall_severity",
+                "fingerprints" if "fingerprints" in columns else "'{}' AS fingerprints",
+                "version" if "version" in columns else "1 AS version",
+                "metrics" if "metrics" in columns else "'{}' AS metrics",
+                "provenance" if "provenance" in columns else "'[]' AS provenance",
+            ]
+            sql = f"SELECT {', '.join(select_cols)} FROM reviews"
+            params: list[object] = []
+
+            if conversation_id is not None:
+                sql += " WHERE conversation_id = ?"
+                params.append(conversation_id)
+
+            if search:
+                sql += (
+                    " AND " if params else " WHERE "
+                ) + "instr(lower(conversation_id || summary || issues),lower(?))>0"
+                params.append(search)
+            sql += " ORDER BY timestamp DESC, id DESC"
+
+            if limit is not None:
+                sql += " LIMIT ?"
+                params.append(limit)
+
             cursor = conn.execute(sql, params)
             rows = cursor.fetchall()
         finally:

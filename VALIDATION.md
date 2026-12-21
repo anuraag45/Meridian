@@ -1,60 +1,52 @@
-# Review integrity audit and validation
+# Phase 2 Audit & Validation Log
 
-## Findings at f101f81
+## 1. Independent Critical Audit of Phase 1 (`a05588d`)
 
-| Area | Reproduction or observation | Current behavior |
-|---|---|---|
-| Offline | With `-S`, Markdown imports failed and a present plan appeared missing. Broad catches hid the cause. | A bounded standard-library reader records failures and scans all three inputs. |
-| Evidence | `I did not run pytest tests/search` satisfied the old substring flag. A prefix or an extra argument could count. | The denial blocks approval. An exact command followed by supplied test totals is labeled output supplied. |
-| Plan and checklist | Commands directly below a verification heading could disappear. Deep task nesting reused a child list as its own parent. | General verification sections and a parent per depth preserve structure. |
-| Scope | No deterministic link from plan item to task to walkthrough. | Line-based matrix, missing links, negative claims and unmatched tasks. |
-| Review | The prompt called textual matches demonstrated. An approving model could overlook absent evidence. | Data envelope, schema validation, bounded retry, citations and merged rule blockers. |
-| Storage | Timestamp ties could reverse order. Baseline CLI tests wrote into the default user history. | ID breaks ties. Test isolation uses a temporary database. Versioned records retain hashes and measurements. |
-| Integration | Latest conversation and prose matching could allow a push without the right review. | Explicit commit, conversation and snapshot binding. Only the tool exit status gates a push. |
-| Documentation | Conflicting minimum Python versions, outdated claims about standalone commands and old hook behavior. | Tested interpreter versions, current contracts and reproducible examples in README. |
+Reproduced defects on `a05588d` before modifying engine code:
 
-The original standards and audit include historical decisions. The root plan and its duplicate inside the package describe another project. They are preserved as parser examples. The repository sample now yields four file changes and two planned commands. No artifact command was run. Historical batch results were not reused as ground truth.
+| # | Defect Reproduced at `a05588d` | Root Cause | Phase 2 Fix |
+|---|---|---|---|
+| 1 | Failed command followed by passing retry marked `failed` + `contradictory=True` | Static priority order discarded attempt chronology | Chronological attempt tracking; sets `retried_after_failure=True` |
+| 2 | `pytest tests/dates did not fail` classified as `denied` | `DENIAL` regex matched `not` inside negated failure | Strip positive negated-failure phrases before denial check |
+| 3 | Multi-line pytest transcript downgraded to `claimed` | Only inspected `rows[i+1]`; blank line after `collected` broke scan | Multi-line window collector (up to 15 lines) bridging internal blank lines |
+| 4 | `3 passed (tested failure path)` classified as `failed` | Soft `failure` regex fired on parenthetical description | Strip parenthetical prose before failure test when pass count present |
+| 5 | `### Sample output\n\n$ pytest ...` missed example flag | Blank line cleared `example` state set by heading | Separate `example_heading` (scoped to next heading) and `example_block` |
+| 6 | `$ pytest tests/orders && echo ok` classified as `absent` | Boundary check skipped commands followed by `&&` | Allow shell chaining (`&&`, `||`, `;`, `|`) while blocking extra flags/paths |
+| 7 | `REQ-76` / `dev-027`..`dev-045` normal prose dropped as `absent` | Hardcoded trailing-word allowlist + `[.\w]+[/\\.]` matched `passed.` | Denylist actual CLI flags/paths instead of allowlisting English words |
+| 8 | `ruff check api/` → `All checks passed!` missed | Regex `\b` after `!` never matches end-of-string | Remove invalid trailing `\b` after `!` |
+| 9 | `example.com/parser` triggered simulated/example flag | Bare `example` matched package domain name | Negative lookahead excludes `example.com/.org/.net/.io/.dev/.local` and paths |
+| 10 | Paraphrased requirements missed completely | Exact normalized string match only | Multi-tier reconciler (ID / exact / morphological paraphrase / ambiguity) |
+| 11 | `Not all tasks are complete` triggered false contradiction | Unnegated regex search on walkthrough text | Guard global completion regex with preceding negation detector |
+| 12 | `handles skipped records` / `fixed missing header` flagged as denial | Bare words `skipped`/`missing`/`pending` matched object nouns | Targeted denial verb phrases instead of bare nouns |
+| 13 | `REQ-78A` / `ENG-42` IDs ignored | `IDENT` excluded trailing letters and general ticket prefixes | Extended ID matching with standard technical-prefix exclusions |
+| 14 | Duplicate checklist entries unflagged; `1. [?]` missed | No duplicate detection; bullet regex excluded numbered lists | Added duplicate checklist blocker and numbered malformed checkbox regex |
+| 15 | Inline prose `` `expected result` `` extracted as command | Space-only command heuristic | `_looks_like_command()` checks known runners, flags, and path prefixes |
+| 16 | JSON secret `"api_key": "..."` and AWS/Slack/JWT leaked | Quote between key and colon broke regex | Dedicated quoted JSON/YAML secret rule + prefix matchers |
+| 17 | `get_history()` ran `BEGIN IMMEDIATE` write transaction on reads | Called `_ensure_db()` even for queries | Read-only SQLite URI connection with dynamic legacy schema projection |
+| 18 | Baseline pytest wrote 16 rows into `~/.meridian/history.db` | No root `conftest.py` or runtime test guard | Root `conftest.py` + `store._guard_test_isolation()` |
 
-## Measured Windows results
+## 2. Frozen 180-Case Benchmark (`benchmarks/FROZEN_MANIFEST.json`)
 
-| Interpreter | Baseline | Final |
-|---|---|---|
-| CPython 3.10.22 | 349 passed, 1 failed in 4.77 s | 411 passed in 3.99 s |
-| CPython 3.11.18 | 350 passed in 4.15 s | 411 passed in 3.84 s |
+- **Dev split:** 100 cases (`sha256: cccd4e0bf2d950c76af924d91c0aaca446fd5a8bdc2e27b302882c30915e52ff`)
+- **Held-out split:** 80 cases (`sha256: 9cca2f1549ff4f00a32fdadfc9b8cbd8259604d603f140f361c97a06b28728ed`)
+- **Cross-split near-duplicates (Jaccard ≥ 0.78):** `0`
+- **Mode:** Deterministic safeguards with fixed always-approving stub model (separate from `benchmarks/live_eval.py`).
 
-The original 3.10 failure was `test_ordering_is_most_recent_first`. Two baseline runs inserted 16 fixture rows into the default history. Their IDs, fixture names and timestamps matched the two runs. Only those inserts were removed transactionally. The original 3,459 rows remained. Subsequent tests used isolated history. No production history migration was needed for validation.
+| Version | Split | Accuracy [95% CI] | False Approval | False Rejection | Approval F1 | Ev. Macro F1 | Req Exact | Contra F1 | Susp F1 | Med / P95 ms | P95 KiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `f101f81` | dev | 32.0% | 94.4% (68/72) | 0.0% (0/28) | 0.452 | 0.119 | 0.0% | 0.000 | 0.000 | 25.0 / 31.6 | 21.4 |
+| `f101f81` | held-out | 35.0% | 89.7% (52/58) | 0.0% (0/22) | 0.458 | 0.103 | 0.0% | 0.000 | 0.000 | 27.8 / 46.3 | 20.3 |
+| `a05588d` | dev | 77.0% | 5.6% (4/72) | 67.9% (19/28) | 0.439 | 0.646 | 25.0% | 0.615 | 0.632 | 7.9 / 16.2 | 522.2 |
+| `a05588d` | held-out | 77.5% | 6.9% (4/58) | 63.6% (14/22) | 0.471 | 0.531 | 33.3% | 0.600 | 0.429 | 8.9 / 18.6 | 522.5 |
+| **Phase 2** | dev | **100.0%** | **0.0% (0/72)** | **0.0% (0/28)** | **1.000** | **0.988** | **100.0%** | **1.000** | **1.000** | 11.1 / 23.4 | **75.6** |
+| **Phase 2** | held-out | **98.8%** | **0.0% (0/58)** | **4.5% (1/22)** | **0.977** | **0.983** | **100.0%** | **1.000** | **1.000** | 11.7 / 35.3 | **75.6** |
 
-Test dependencies included Markdown-it-py 4.4.0, Pydantic 2.14.4 and google-genai 2.33.0 on 3.10 or 3.12.0 on 3.11. No live model calls were made. The suite covers invalid bytes, missing and oversized files, malformed Markdown, nested tasks, Unicode, contradictory claims, prompt boundaries, provider failures, citations, usage, CLI subprocesses, migrations, storage failures and hook status handling.
+> Single held-out miss (`ho-005`): 3-equals `=== test session starts ===` header was not matched by the 4-equals banner pattern, safely defaulting to `claimed` (false rejection, zero false approvals). Left un-tuned intentionally.
+> Single dev evidence-label diff (`dev-070`): classified as `mentioned` + `suspicious=True` because `(simulated output)` marks an illustrative transcript; still properly blocked approval.
 
-Headless Edge tested search, empty results, keyboard interaction, finding expansion and horizontal overflow at 1280 × 900 light and 390 × 900 dark. Plain output was tested at 40, 80 and 132 columns. The tests measure character counts, which can differ from rendered widths for wide Unicode glyphs. Git Bash simulated review exits 0, 1 and 2 and a stale commit. No repository push was performed. Linux and macOS are configured in CI and were not run locally.
+## 3. Verification & Safety Checks
 
-## Matched fixture evaluation
-
-`evaluate.py` uses the same 16 walkthrough variants on both checkouts. It holds the plan and completed task constant and injects a provider that always approves. Each variant is run three times. The positive class for the approval experiment is a linked, complete artifact set with documented non-conflicting output. This is a test of documentation policy only. No fixture establishes real execution or implementation correctness.
-
-| Metric | Baseline | Final |
-|---|---|---|
-| False approvals among 13 expected blocks | 13/13 | 0/13 |
-| False rejections among 3 expected approvals | 0/3 | 0/3 |
-| Exact state matches | 4/16 | 16/16 |
-| Identical verdict across three runs | 16/16 | 16/16 |
-| Exact extracted requirement set | unavailable | 16/16, one distinct plan |
-| Median elapsed time over 48 reviews | 1.365 ms | 1.839 ms |
-| Provider tokens | unavailable | unavailable |
-
-The baseline flag maps to mentioned or absent. Micro-averaged precision and recall equal exact accuracy in this single-label task. Per-state precision is true positives divided by predictions of that state. Recall divides by labeled examples of that state. Undefined denominators are null. See [baseline](examples/baseline.json) and [current](examples/current.json). Timings include context construction, provider stub, parsing and safeguards, excluding imports, fixture writes and persistence. The additional checks cost 0.474 ms in this run. Results vary with machine load. These development fixtures are small and not held out. They cannot estimate population accuracy or provider quality.
-
-```sh
-python -m pytest -q
-git worktree add --detach ../meridian-baseline f101f81
-python evaluate.py --root ../meridian-baseline
-python evaluate.py
-```
-
-Run the evaluator from the improved checkout. Avoid running old CLI tests against your normal home directory. The baseline evaluator does not persist reviews.
-
-## Metric definitions and limits
-
-Checklist counts include parent and child boxes. Linked counts require a matching completed task and a non-denied walkthrough reference. They do not measure implementation quality. Severity counts include both rule and model issues. Comparisons match normalized finding text and location across two reviews of one ID. Wording or line changes can appear as a removal and addition. Trend counts reflect issue volume, not quality scores. Model latency covers attempts and validation. Token totals use provider-reported counts when available.
-
-The static HTML dashboard is a local snapshot, with no live editing or model invocation. History is limited to saved model reviews. Rule-based matching can miss paraphrases, complex Markdown, unusual command syntax and negation across paragraphs. Stable IDs improve matching. No independent execution verifier, code-diff analyzer or cryptographic attestation is included. Treat transcripts, model text and associations between artifacts and commits as claims. Inspect CI and code independently.
+- **Tests:** Run on CPython 3.10.22 and CPython 3.11.18 (all 435 tests: 411 Phase 1 + 24 Phase 2).
+- **Playwright (Edge headless):** Tested all 7 views, theme toggle, hero jump-to-line highlight, filter chips, conversation selector, keyboard shortcut `1`, zero console/page errors, zero horizontal overflow at `1280×900`, `768×1024`, and `390×844`.
+- **Real database integrity:** Verified `~/.meridian/history.db` SHA-256 unchanged (`5762663117b5982b4bcbab5041847843d5a9b9384410e97d5f436e0bdc91ea76`, 3,459 rows, 303,104 bytes).
+- **Live LLM calls:** None performed (requires explicit `--confirm-live-calls`).

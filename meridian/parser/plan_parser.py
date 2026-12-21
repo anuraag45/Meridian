@@ -45,8 +45,8 @@ class ChangeBlock:
     category: str
     """The ``### N. Category Name`` heading this block belongs to."""
 
-    change_type: Literal["NEW", "MODIFY"]
-    """Either ``"NEW"`` or ``"MODIFY"``."""
+    change_type: Literal["NEW", "MODIFY", "DELETE"]
+    """Either ``"NEW"``, ``"MODIFY"``, or ``"DELETE"``."""
 
     filename: str
     """The display name extracted from the markdown link, e.g. ``"utils.py"``."""
@@ -108,7 +108,7 @@ class ImplementationPlan:
 _LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 # Matches the change-type tag at the start of a level-4 heading.
-_CHANGE_TYPE_RE = re.compile(r"\[(NEW|MODIFY)\]", re.IGNORECASE)
+_CHANGE_TYPE_RE = re.compile(r"\[(NEW|MODIFY|DELETE)\]", re.IGNORECASE)
 
 # Detects a Windows drive-letter at the start of the URL path component,
 # e.g. "/c:/project/file.py" (urlparse leaves the leading slash).
@@ -455,7 +455,7 @@ def _parse_proposed_changes(tokens: list[Token]) -> list[ChangeBlock]:
                 m_type = _CHANGE_TYPE_RE.search(heading_text)
                 if m_type:
                     raw_type = m_type.group(1).upper()
-                    current_change_type = "NEW" if raw_type == "NEW" else "MODIFY"
+                    current_change_type = raw_type if raw_type in ("NEW", "MODIFY", "DELETE") else None
                 else:
                     current_change_type = None  # unrecognised — skip body
 

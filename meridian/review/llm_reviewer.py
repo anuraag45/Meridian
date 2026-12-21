@@ -34,6 +34,20 @@ class ProviderAPIError(Exception):
         self.original_class_name = original_class_name
 
 
+PROMPT_VERSION = "2.0"
+
+
+@dataclasses.dataclass
+class LLMResponse:
+    """Thread-safe provider response container."""
+
+    content: str
+    model: str
+    total_tokens: int | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+
+
 class ReviewProvider(ABC):
     """Abstract base class for swappable LLM providers."""
 
@@ -99,11 +113,13 @@ class GeminiProvider(ReviewProvider):
                 original_class_name=type(exc).__name__,
             ) from exc
 
-        self.tokens = (
-            getattr(response.usage_metadata, "total_token_count", None)
-            if hasattr(response, "usage_metadata")
-            else None
-        )
+        usage = getattr(response, "usage_metadata", None)
+        self.tokens = getattr(usage, "total_token_count", None) if usage is not None else None
+        self.last_usage = {
+            "prompt_tokens": getattr(usage, "prompt_token_count", None) if usage is not None else None,
+            "completion_tokens": getattr(usage, "candidates_token_count", None) if usage is not None else None,
+            "total_tokens": self.tokens,
+        }
         content = response.text
         if not content:
             raise RuntimeError("API returned an empty response content.")
@@ -140,7 +156,13 @@ class CompatibleProvider(ReviewProvider):
         )
         with request.build_opener(NoRedirect()).open(req, timeout=30) as response:
             data = json.loads(response.read(262145))
-        self.tokens = data.get("usage", {}).get("total_tokens")
+        usage = data.get("usage", {}) if isinstance(data.get("usage"), dict) else {}
+        self.tokens = usage.get("total_tokens")
+        self.last_usage = {
+            "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": usage.get("completion_tokens"),
+            "total_tokens": self.tokens,
+        }
         return data["choices"][0]["message"]["content"]
 
 
@@ -175,8 +197,10 @@ def get_provider(provider_name: str | None = None) -> ReviewProvider:
         prefix = "AIzaSy..." if env_var == "GEMINI_API_KEY" else "..."
         raise RuntimeError(
             f"{env_var} environment variable is not set. "
-            f"Export it before running Meridian:\n"
-            f"    export {env_var}={prefix}"
+            f"Export it before running a model review:\n"
+            f"    export {env_var}={prefix}\n"
+            f"Or run deterministic offline inspection without credentials:\n"
+            f"    python -m meridian.offline <conversation-dir> --format plain"
         )
 
     return provider_class(api_key=api_key)
@@ -772,6 +796,8 @@ def review(payload: dict, provider: ReviewProvider | None = None) -> Verdict:
         raise RuntimeError("Review exceeds model input budget. Split the conversation.")
     started = time.monotonic()
     tokens = 0
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
 
     last_error: Exception | None = None
     for attempt in range(2):  # initial + one retry
@@ -785,6 +811,11 @@ def review(payload: dict, provider: ReviewProvider | None = None) -> Verdict:
             usage = getattr(provider, "tokens", None)
             if type(usage) is int:
                 tokens += usage
+            last_usage = getattr(provider, "last_usage", None)
+            if isinstance(last_usage, dict) and type(last_usage.get("prompt_tokens")) is int:
+                prompt_tokens = (prompt_tokens or 0) + last_usage["prompt_tokens"]
+            if isinstance(last_usage, dict) and type(last_usage.get("completion_tokens")) is int:
+                completion_tokens = (completion_tokens or 0) + last_usage["completion_tokens"]
             if not isinstance(raw, str) or len(raw) > 65536:
                 raise ValueError("Invalid response size")
             parsed = _parse_verdict(raw)
@@ -842,7 +873,10 @@ def review(payload: dict, provider: ReviewProvider | None = None) -> Verdict:
                 attempts=attempt + 1,
                 latency_ms=round((time.monotonic() - started) * 1000),
                 tokens=tokens or None,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
                 model=provider.model_name,
+                prompt_version=PROMPT_VERSION,
             )
             final_verdict.overall_severity = _compute_overall_severity(final_verdict)
             return final_verdict
@@ -872,7 +906,9 @@ def review(payload: dict, provider: ReviewProvider | None = None) -> Verdict:
 
     if inspection:
         raise RuntimeError(
-            f"Provider failed after two attempts ({type(last_error).__name__}). Check endpoint, credentials and response schema."
+            f"Provider failed after two attempts ({type(last_error).__name__}). "
+            "Recovery: verify MERIDIAN_LLM_PROVIDER, MERIDIAN_MODEL, MERIDIAN_ENDPOINT, API credentials, "
+            "and structured JSON support — or run offline via `python -m meridian.offline <dir> --format plain`."
         ) from None
     # Extract ProviderAPIError details if possible to make the error message clear.
     last_error_details = str(last_error)

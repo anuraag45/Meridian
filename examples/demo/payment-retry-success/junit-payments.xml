@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+  <testsuite name="payments" tests="7" failures="0" errors="0" skipped="0" time="0.382" timestamp="2026-12-21T10:15:00Z">
+    <testcase classname="tests.payments.test_retry" name="test_backoff_schedule" time="0.051" />
+    <testcase classname="tests.payments.test_retry" name="test_empty_retry_after" time="0.044" />
+    <testcase classname="tests.payments.test_retry" name="test_max_attempts_cap" time="0.062" />
+    <testcase classname="tests.payments.test_idempotency" name="test_duplicate_request_deduped" time="0.058" />
+    <testcase classname="tests.payments.test_idempotency" name="test_key_expiry" time="0.055" />
+    <testcase classname="tests.payments.test_idempotency" name="test_concurrent_conflict" time="0.067" />
+    <testcase classname="tests.payments.test_idempotency" name="test_payload_mismatch_rejected" time="0.045" />
+  </testsuite>
+</testsuites>

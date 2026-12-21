@@ -74,7 +74,8 @@ class Report:
         yield (
             "Requirement coverage",
             [
-                f"{r.status} · {r.text} · plan {r.plan} / task {r.task or '—'} / walkthrough {r.walkthrough or '—'}"
+                f"{r.status} · {r.id or ''} {r.text} · plan {r.plan} / task {r.task or '—'} / walkthrough {r.walkthrough or '—'}"
+                + (f" · match {r.match_method}" if getattr(r, "match_method", "") else "")
                 for r in a.requirements
             ],
         )
@@ -82,10 +83,19 @@ class Report:
             "Verification evidence",
             [
                 f"{e.state} · {e.command} · walkthrough lines {', '.join(map(str, e.lines)) or '—'}"
+                + (" · retried after failure" if getattr(e, "retried_after_failure", False) else "")
                 + (" · inspect transcript" if e.suspicious else "")
                 for e in a.evidence
             ],
         )
+        if getattr(a, "imported_reports", None):
+            yield (
+                "Imported test reports",
+                [
+                    f"{rep['source_name']} (unauthenticated): {rep['passed']} passed, {rep['failures']} failed, {rep['errors']} errors, {rep['skipped']} skipped · sha256 {rep['sha256'][:12]}"
+                    for rep in a.imported_reports
+                ],
+            )
         yield "Contradictions", a.contradictions
         yield "Follow-up", [self.follow_up]
         yield "Limitations", [self.limitations]
@@ -175,7 +185,7 @@ def fragment(report):
             )
             for r in a.requirements:
                 parts.append(
-                    f"<tr><td>{esc(r.text)}<small>Plan L{r.plan}</small></td><td>{r.task or '—'}</td><td>{r.walkthrough or '—'}</td><td>{r.status}</td></tr>"
+                    f"<tr><td>{esc(r.text)}<small>Plan L{esc(r.plan)}</small></td><td>{esc(r.task or '—')}</td><td>{esc(r.walkthrough or '—')}</td><td>{esc(r.status)}</td></tr>"
                 )
             parts.append("</table>")
         else:

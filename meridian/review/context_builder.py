@@ -120,7 +120,8 @@ def build_review_context(artifacts) -> ReviewContext:  # type: ignore[no-untyped
             parsed.append(parser(text) if text else None)
         except (ValueError, IndexError, RecursionError, KeyError, TypeError) as exc:
             parsed.append(None)
-            result.missing_or_unreadable.append(name)
+            if name not in result.missing_or_unreadable:
+                result.missing_or_unreadable.append(name)
             result.block("Parser failure", name, "Inspect Markdown structure.")
             result.diagnostics.append(f"{name} / {type(exc).__name__}")
     plan, tasks, walk = parsed

@@ -1,0 +1,12 @@
+{
+  "frozen_at": "2026-12-21T16:00:00+05:30",
+  "baseline_commit": "f101f81",
+  "phase1_commit": "a05588d",
+  "total_cases": 180,
+  "dev_cases": 100,
+  "heldout_cases": 80,
+  "dev_sha256": "cccd4e0bf2d950c76af924d91c0aaca446fd5a8bdc2e27b302882c30915e52ff",
+  "heldout_sha256": "9cca2f1549ff4f00a32fdadfc9b8cbd8259604d603f140f361c97a06b28728ed",
+  "cross_split_near_duplicates": 0,
+  "note": "Expected labels frozen prior to Phase 2 engine changes. Do not modify labels to improve scores."
+}

@@ -24,11 +24,11 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import sqlite3
 import os
 import re
-from contextlib import closing
+import sqlite3
 import sys
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -41,14 +41,16 @@ if TYPE_CHECKING:
 # Default location — mirrors brain_locator._default_base_dir() pattern
 # ---------------------------------------------------------------------------
 
+
 def _default_db_path() -> Path:
     """Return the default path to the SQLite history database."""
-    return Path(os.getenv("MERIDIAN_DB",Path.home() / ".meridian" / "history.db"))
+    return Path(os.getenv("MERIDIAN_DB", Path.home() / ".meridian" / "history.db"))
 
 
 # ---------------------------------------------------------------------------
 # Data model
 # ---------------------------------------------------------------------------
+
 
 @dataclasses.dataclass
 class ReviewRecord:
@@ -110,7 +112,7 @@ CREATE TABLE IF NOT EXISTS reviews (
 
 _INSERT_SQL = """
 INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity, fingerprints, version, metrics)
-VALUES (?, ?, ?, ?, ?, ?, ?, 2, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, 2, ?)
 """
 
 
@@ -126,11 +128,18 @@ def _ensure_db(db_path: Path) -> sqlite3.Connection:
         with conn:
             conn.execute("BEGIN IMMEDIATE")
             conn.execute(_CREATE_TABLE_SQL)
-            columns={row[1] for row in conn.execute("PRAGMA table_info(reviews)")}
-            for name,definition in {"overall_severity":"TEXT DEFAULT 'moderate'","fingerprints":"TEXT DEFAULT '{}'","version":"INTEGER DEFAULT 1","metrics":"TEXT DEFAULT '{}'"}.items():
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(reviews)")}
+            for name, definition in {
+                "overall_severity": "TEXT DEFAULT 'moderate'",
+                "fingerprints": "TEXT DEFAULT '{}'",
+                "version": "INTEGER DEFAULT 1",
+                "metrics": "TEXT DEFAULT '{}'",
+            }.items():
                 if name not in columns:
                     conn.execute(f"ALTER TABLE reviews ADD COLUMN {name} {definition}")
-            conn.execute("CREATE INDEX IF NOT EXISTS conversation_time ON reviews(conversation_id,timestamp DESC,id DESC)")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS conversation_time ON reviews(conversation_id,timestamp DESC,id DESC)"
+            )
         return conn
     except Exception:
         conn.close()
@@ -138,24 +147,45 @@ def _ensure_db(db_path: Path) -> sqlite3.Connection:
 
 
 def redact(value):
-    value=re.sub(r"(?i)(bearer\s+|(?:api[_-]?key|token|password|secret)\s*[:=]\s*)\S+",r"\1[redacted]",value)
-    return re.sub(r"(?:AIza[\w-]{25,}|sk-[\w-]{15,}|ghp_\w{20,})","[redacted]",value)
+    value = re.sub(
+        r"(?i)(bearer\s+|(?:api[_-]?key|token|password|secret)\s*[:=]\s*)\S+",
+        r"\1[redacted]",
+        value,
+    )
+    return re.sub(r"(?:AIza[\w-]{25,}|sk-[\w-]{15,}|ghp_\w{20,})", "[redacted]", value)
 
 
 def _row_to_record(row: tuple) -> ReviewRecord | None:
     """Convert a raw SQLite row tuple to a :class:`ReviewRecord`."""
-    rid, conv_id, ts, status, summary, issues_json, missing_json, overall_sev, hashes, version, metrics = row
+    (
+        rid,
+        conv_id,
+        ts,
+        status,
+        summary,
+        issues_json,
+        missing_json,
+        overall_sev,
+        hashes,
+        version,
+        metrics,
+    ) = row
     try:
         issues = json.loads(issues_json)
         missing_artifacts = json.loads(missing_json)
-        hashes=json.loads(hashes)
-        metrics=json.loads(metrics)
-        if not isinstance(issues,list) or not isinstance(missing_artifacts,list) or not isinstance(metrics,dict) or not isinstance(hashes,dict):
+        hashes = json.loads(hashes)
+        metrics = json.loads(metrics)
+        if (
+            not isinstance(issues, list)
+            or not isinstance(missing_artifacts, list)
+            or not isinstance(metrics, dict)
+            or not isinstance(hashes, dict)
+        ):
             raise ValueError("Unexpected history shape")
-        issues=[{"text":i,"severity":"moderate"} if isinstance(i,str) else i for i in issues]
-        if any(not isinstance(i,dict) or not isinstance(i.get("text"),str) for i in issues):
+        issues = [{"text": i, "severity": "moderate"} if isinstance(i, str) else i for i in issues]
+        if any(not isinstance(i, dict) or not isinstance(i.get("text"), str) for i in issues):
             raise ValueError("Invalid issue")
-    except (ValueError,TypeError) as exc:
+    except (ValueError, TypeError) as exc:
         print(
             f"Warning: skipping corrupted history record id={rid}: {exc}",
             file=sys.stderr,
@@ -170,13 +200,17 @@ def _row_to_record(row: tuple) -> ReviewRecord | None:
         summary=summary,
         issues=issues,
         missing_artifacts=missing_artifacts,
-        overall_severity=overall_sev,fingerprints=hashes,version=version,metrics=metrics,
+        overall_severity=overall_sev,
+        fingerprints=hashes,
+        version=version,
+        metrics=metrics,
     )
 
 
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def save_review(
     conversation_id: str,
@@ -215,16 +249,36 @@ def save_review(
                     timestamp,
                     verdict.status,
                     redact(verdict.summary),
-                    json.dumps([{"text": redact(i.text), "severity": i.severity,**({"reference":i.reference,"source":i.source,"action":redact(i.action)} if getattr(i,"reference",None) else {})} for i in verdict.issues]),
+                    json.dumps(
+                        [
+                            {
+                                "text": redact(i.text),
+                                "severity": i.severity,
+                                **(
+                                    {
+                                        "reference": i.reference,
+                                        "source": i.source,
+                                        "action": redact(i.action),
+                                    }
+                                    if getattr(i, "reference", None)
+                                    else {}
+                                ),
+                            }
+                            for i in verdict.issues
+                        ]
+                    ),
                     json.dumps(missing_artifacts),
                     verdict.overall_severity,
-                    json.dumps(getattr(verdict,"fingerprints",{})),
-                    json.dumps(getattr(verdict,"metrics",{})),
+                    json.dumps(getattr(verdict, "fingerprints", {})),
+                    json.dumps(getattr(verdict, "metrics", {})),
                 ),
             )
-            keep=int(os.getenv("MERIDIAN_KEEP","0"))
-            if keep>0:
-                conn.execute("DELETE FROM reviews WHERE conversation_id=? AND id NOT IN (SELECT id FROM reviews WHERE conversation_id=? ORDER BY timestamp DESC,id DESC LIMIT ?)",(conversation_id,conversation_id,keep))
+            keep = int(os.getenv("MERIDIAN_KEEP", "0"))
+            if keep > 0:
+                conn.execute(
+                    "DELETE FROM reviews WHERE conversation_id=? AND id NOT IN (SELECT id FROM reviews WHERE conversation_id=? ORDER BY timestamp DESC,id DESC LIMIT ?)",
+                    (conversation_id, conversation_id, keep),
+                )
     except Exception as exc:  # noqa: BLE001
         print(
             f"Warning: could not save review to history: {exc}",
@@ -281,7 +335,9 @@ def get_history(
             params.append(conversation_id)
 
         if search:
-            sql+=(" AND " if params else " WHERE ")+"instr(lower(conversation_id || summary || issues),lower(?))>0"
+            sql += (
+                " AND " if params else " WHERE "
+            ) + "instr(lower(conversation_id || summary || issues),lower(?))>0"
             params.append(search)
         sql += " ORDER BY timestamp DESC, id DESC"
 
@@ -297,8 +353,6 @@ def get_history(
 
         return [r for r in (_row_to_record(row) for row in rows) if r is not None]
 
-
-
     except Exception as exc:  # noqa: BLE001
         print(
             f"Warning: could not read review history: {exc}",
@@ -307,10 +361,15 @@ def get_history(
         return []
 
 
-def compare(new,old):
-    if new.conversation_id!=old.conversation_id:
+def compare(new, old):
+    if new.conversation_id != old.conversation_id:
         raise ValueError("Select reviews from the same conversation")
+
     def keys(review):
-        return {" ".join(item["text"].casefold().split())+" @ "+item.get("reference","") for item in review.issues}
-    a,b=keys(new),keys(old)
-    return {"new":sorted(a-b),"resolved":sorted(b-a),"recurring":sorted(a&b)}
+        return {
+            " ".join(item["text"].casefold().split()) + " @ " + item.get("reference", "")
+            for item in review.issues
+        }
+
+    a, b = keys(new), keys(old)
+    return {"new": sorted(a - b), "resolved": sorted(b - a), "recurring": sorted(a & b)}

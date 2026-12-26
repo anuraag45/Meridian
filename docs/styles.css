@@ -444,3 +444,33 @@ tr.selected td { background: var(--accent-soft); }
   .section-body, .code-viewer, .section > div { overflow-wrap: anywhere; }
   .chip-group { flex-wrap: wrap; }
 }
+/* Lead with the claim. Keep its source visible in the evidence view. */
+:root[data-theme="light"]{--bg:#f6f6fa;--accent:#5941b6;--accent-ink:#493491;--accent-soft:#ede9ff;--ink:#201e32;--ink-soft:#565769}
+.sidebar{background:#1c1b2e;color:#faf8ff;--surface:#1c1b2e;--surface-alt:#302e48;--ink:white;--ink-muted:#d5d3e4;--ink-soft:#c5c2d8;--border:#49485d;--border-subtle:#393850;--accent:#c2b4ff;--accent-soft:#403962;--accent-ink:#f4f1ff}
+.sidebar select{background:#302e48;color:#fff}
+.sidebar .brand-mark{background:#ad9afc;color:#151329;border-radius:10px}
+.sidebar .nav-item{padding-block:12px}
+.sidebar .nav-key{font-size:12px}
+.page-title{font-size:clamp(21px,2vw,30px);letter-spacing:-.04em}
+.page-sub{font-size:14px}
+.content{margin-inline:auto}
+.review-sample{background:#302856;color:#fff;border:0;border-radius:14px;padding:24px 28px;gap:20px;flex-wrap:wrap}
+.review-sample small{color:#d4caff;font-size:13px;font-weight:600}
+.review-sample strong{font-size:clamp(22px,2.25vw,32px);line-height:1.2;letter-spacing:-.035em;margin:8px 0;color:#fff}
+.review-sample span{font-size:15px;color:#f5f2ff}
+.review-sample .btn{border:none;color:#231a42;background:#ded6ff;padding:12px 16px;min-height:44px;font-size:14px}
+.review-sample .btn:hover{background:white;color:#231a42}
+.metrics-strip{border-radius:12px}
+.metric-value{font-size:27px;line-height:1.3}
+.code-viewer{font-size:14px;line-height:1.8;border-radius:10px}
+.code-line.highlighted{box-shadow:inset 4px 0 #d87a2c;font-weight:600}
+.code-line .line-no{min-width:42px}
+.table-wrap tbody tr:hover{background:var(--accent-soft)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media(max-width:780px){
+ .content,.topbar{padding:16px}
+ .topbar{flex-wrap:wrap;gap:12px}
+ .review-sample{padding:18px;align-items:flex-start}
+ .metrics-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .page-sub{font-size:13px}
+}

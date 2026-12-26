@@ -2,7 +2,7 @@
   "use strict";
 
   const VIEWS = {
-    overview: { title: "Overview", sub: "Review statistics, evidence coverage, and critical blockers across conversations." },
+    overview: { title: "Overview", sub: "Check each completion claim against the source files." },
     workspace: { title: "Review Workspace", sub: "Inspect verdict, severity-grouped findings, and source-linked artifacts side by side." },
     traceability: { title: "Traceability Matrix", sub: "Requirement-level links across plan, checklist, walkthrough, and verification evidence." },
     evidence: { title: "Evidence Explorer", sub: "Command classifications, excerpts, provenance, and unauthenticated JUnit XML import." },
@@ -145,10 +145,11 @@
       const hero = ov.conversations.find((c) => c.conversation_id === "export-hidden-failure");
       if (hero) {
         root.appendChild(
-          el("div", { class: "callout" },
+          el("div", { class: "callout review-sample" },
             el("div", {},
-              el("strong", { text: "60-second demo: Hidden failure caught before merge" }),
-              el("span", { text: "The agent claims 'All tasks are complete' while leaving REQ-2 unchecked and explicitly denying pytest execution. Inspect the exact source line in one click." })
+              el("small", { text: "CSV export · Agent claim" }),
+              el("strong", { text: "“All tasks are complete”" }),
+              el("span", { text: "REQ-2 is still open. The walkthrough says pytest never ran." })
             ),
             el("button", {
               class: "btn btn-primary",
@@ -212,7 +213,7 @@
       el("div", { class: "section" },
         el("div", { class: "section-head" },
           el("h2", { class: "section-title", text: "Reviewed conversations" }),
-          el("span", { class: "pill pill-neutral", text: "Click any row to open workspace" })
+          el("span", { class: "pill pill-neutral", text: "Select a conversation to review its evidence" })
         ),
         el("div", { class: "section-body section-body-flush table-wrap" },
           ov.conversations.length

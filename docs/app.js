@@ -149,7 +149,10 @@
             el("div", {},
               el("small", { text: "CSV export · Agent claim" }),
               el("strong", { text: "“All tasks are complete”" }),
-              el("span", { text: "REQ-2 is still open. The walkthrough says pytest never ran." })
+              el("div", { class: "source-pair" },
+                el("span", {}, el("code", { text: "task.md:4" }), " REQ-2 is still open."),
+                el("span", {}, el("code", { text: "walkthrough.md:6" }), " The agent skipped pytest.")
+              )
             ),
             el("button", {
               class: "btn btn-primary",

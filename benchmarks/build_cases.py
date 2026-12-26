@@ -1393,3 +1393,26 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+def family(case):
+    if case["plan"].startswith("# Large "):
+        return "large-workflow"
+    if case["plan"].splitlines()[0] == "# Plan":
+        return "standard-plan"
+    raise ValueError(f"Unclassified plan: {case['id']}")
+
+
+def family_split(cases):
+    # Both complete and incomplete workflow variants use _large_plan.
+    dev, heldout = [], []
+    for case in cases:
+        split = "heldout" if family(case) == "large-workflow" else "dev"
+        (heldout if split == "heldout" else dev).append(dict(case, split=split))
+    ids = [case["id"] for case in cases]
+    if not dev or not heldout or len(ids) != len(set(ids)) or _check_leakage(dev, heldout):
+        raise ValueError("Invalid family partition")
+    return dev, heldout
+
+
+if __name__ == "__main__":
+    dev, heldout = family_split(build_dev_cases() + build_heldout_cases())
+    print("Standard dev", len(dev), "large heldout", len(heldout))

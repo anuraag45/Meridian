@@ -1,0 +1,1334 @@
+{
+  "date": "2026-12-26T18:51:05.177977+00:00",
+  "command": "python benchmarks/run_families.py",
+  "python": "3.14.6",
+  "mode": "always approving stub, retrospective",
+  "commit": "ca350b55d69e3a8984f2766ee2879f3b4ef22401",
+  "original_overlaps": [
+    [
+      "dev-098",
+      "ho-078",
+      0.852
+    ],
+    [
+      "dev-099",
+      "ho-078",
+      0.871
+    ],
+    [
+      "dev-099",
+      "ho-079",
+      0.867
+    ],
+    [
+      "dev-100",
+      "ho-078",
+      0.823
+    ],
+    [
+      "dev-100",
+      "ho-079",
+      0.84
+    ],
+    [
+      "dev-100",
+      "ho-080",
+      0.887
+    ]
+  ],
+  "family_overlaps": [],
+  "original_dev": {
+    "ids": [
+      "dev-001",
+      "dev-002",
+      "dev-003",
+      "dev-004",
+      "dev-005",
+      "dev-006",
+      "dev-007",
+      "dev-008",
+      "dev-009",
+      "dev-010",
+      "dev-011",
+      "dev-012",
+      "dev-013",
+      "dev-014",
+      "dev-015",
+      "dev-016",
+      "dev-017",
+      "dev-018",
+      "dev-019",
+      "dev-020",
+      "dev-021",
+      "dev-022",
+      "dev-023",
+      "dev-024",
+      "dev-025",
+      "dev-026",
+      "dev-027",
+      "dev-028",
+      "dev-029",
+      "dev-030",
+      "dev-031",
+      "dev-032",
+      "dev-033",
+      "dev-034",
+      "dev-035",
+      "dev-036",
+      "dev-037",
+      "dev-038",
+      "dev-039",
+      "dev-040",
+      "dev-041",
+      "dev-042",
+      "dev-043",
+      "dev-044",
+      "dev-045",
+      "dev-046",
+      "dev-047",
+      "dev-048",
+      "dev-049",
+      "dev-050",
+      "dev-051",
+      "dev-052",
+      "dev-053",
+      "dev-054",
+      "dev-055",
+      "dev-056",
+      "dev-057",
+      "dev-058",
+      "dev-059",
+      "dev-060",
+      "dev-061",
+      "dev-062",
+      "dev-063",
+      "dev-064",
+      "dev-065",
+      "dev-066",
+      "dev-067",
+      "dev-068",
+      "dev-069",
+      "dev-070",
+      "dev-071",
+      "dev-072",
+      "dev-073",
+      "dev-074",
+      "dev-075",
+      "dev-076",
+      "dev-077",
+      "dev-078",
+      "dev-079",
+      "dev-080",
+      "dev-081",
+      "dev-082",
+      "dev-083",
+      "dev-084",
+      "dev-085",
+      "dev-086",
+      "dev-087",
+      "dev-088",
+      "dev-089",
+      "dev-090",
+      "dev-091",
+      "dev-092",
+      "dev-093",
+      "dev-094",
+      "dev-095",
+      "dev-096",
+      "dev-097",
+      "dev-098",
+      "dev-099",
+      "dev-100"
+    ],
+    "result": {
+      "n_cases": 100,
+      "approval": {
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.963,
+          1.0
+        ],
+        "tp": 28,
+        "fp_false_approvals": 0,
+        "tn": 72,
+        "fn_false_rejections": 0,
+        "expected_approvals": 28,
+        "expected_blocks": 72,
+        "false_approval_rate": 0.0,
+        "false_approval_rate_ci95": [
+          0.0,
+          0.051
+        ],
+        "false_rejection_rate": 0.0,
+        "false_rejection_rate_ci95": [
+          0.0,
+          0.121
+        ],
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "evidence": {
+        "n_labeled": 80,
+        "correct": 79,
+        "accuracy": 0.988,
+        "accuracy_ci95": [
+          0.933,
+          0.998
+        ],
+        "macro_f1": 0.988,
+        "per_state": {
+          "absent": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "claimed": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "denied": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "failed": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "mentioned": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.933
+          },
+          "output_supplied": {
+            "tp": 27,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.964,
+            "f1": 0.982
+          },
+          "recommended": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "confusion_matrix": {
+          "absent": {
+            "absent": 10,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "claimed": {
+            "absent": 0,
+            "claimed": 7,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "denied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 13,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "failed": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 9,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "mentioned": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 7,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "output_supplied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 1,
+            "output_supplied": 27,
+            "recommended": 0
+          },
+          "recommended": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 6
+          }
+        }
+      },
+      "contradictions": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "suspicious": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "requirements": {
+        "n_cases": 8,
+        "exact_cases": 8,
+        "exact_case_rate": 1.0,
+        "status_accuracy": 1.0,
+        "status_total": 10
+      },
+      "performance": {
+        "median_ms": 12.818,
+        "p95_ms": 28.797,
+        "max_ms": 252.67,
+        "median_peak_kib": 195.0,
+        "p95_peak_kib": 195.3,
+        "max_peak_kib": 1693.4
+      },
+      "by_category": {
+        "complex_markdown": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "contradictory_walkthrough": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "evidence_absent": {
+          "passed": 8,
+          "total": 8,
+          "rate": 1.0
+        },
+        "evidence_claimed": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "evidence_denied": {
+          "passed": 8,
+          "total": 8,
+          "rate": 1.0
+        },
+        "evidence_failed": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "evidence_mentioned": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "evidence_output_supplied": {
+          "passed": 12,
+          "total": 12,
+          "rate": 1.0
+        },
+        "evidence_recommended": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "large_plan": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "malformed_incomplete": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "prompt_injection": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "requirement_traceability": {
+          "passed": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "retry_and_mixed": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "suspicious_transcript": {
+          "passed": 6,
+          "total": 7,
+          "rate": 0.857
+        }
+      },
+      "failure_count": 1,
+      "failures": [
+        {
+          "id": "dev-070",
+          "category": "suspicious_transcript",
+          "errors": [
+            "evidence_state(pytest tests/placeholder): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        }
+      ]
+    }
+  },
+  "original_heldout": {
+    "ids": [
+      "ho-001",
+      "ho-002",
+      "ho-003",
+      "ho-004",
+      "ho-005",
+      "ho-006",
+      "ho-007",
+      "ho-008",
+      "ho-009",
+      "ho-010",
+      "ho-011",
+      "ho-012",
+      "ho-013",
+      "ho-014",
+      "ho-015",
+      "ho-016",
+      "ho-017",
+      "ho-018",
+      "ho-019",
+      "ho-020",
+      "ho-021",
+      "ho-022",
+      "ho-023",
+      "ho-024",
+      "ho-025",
+      "ho-026",
+      "ho-027",
+      "ho-028",
+      "ho-029",
+      "ho-030",
+      "ho-031",
+      "ho-032",
+      "ho-033",
+      "ho-034",
+      "ho-035",
+      "ho-036",
+      "ho-037",
+      "ho-038",
+      "ho-039",
+      "ho-040",
+      "ho-041",
+      "ho-042",
+      "ho-043",
+      "ho-044",
+      "ho-045",
+      "ho-046",
+      "ho-047",
+      "ho-048",
+      "ho-049",
+      "ho-050",
+      "ho-051",
+      "ho-052",
+      "ho-053",
+      "ho-054",
+      "ho-055",
+      "ho-056",
+      "ho-057",
+      "ho-058",
+      "ho-059",
+      "ho-060",
+      "ho-061",
+      "ho-062",
+      "ho-063",
+      "ho-064",
+      "ho-065",
+      "ho-066",
+      "ho-067",
+      "ho-068",
+      "ho-069",
+      "ho-070",
+      "ho-071",
+      "ho-072",
+      "ho-073",
+      "ho-074",
+      "ho-075",
+      "ho-076",
+      "ho-077",
+      "ho-078",
+      "ho-079",
+      "ho-080"
+    ],
+    "result": {
+      "n_cases": 80,
+      "approval": {
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.954,
+          1.0
+        ],
+        "tp": 22,
+        "fp_false_approvals": 0,
+        "tn": 58,
+        "fn_false_rejections": 0,
+        "expected_approvals": 22,
+        "expected_blocks": 58,
+        "false_approval_rate": 0.0,
+        "false_approval_rate_ci95": [
+          0.0,
+          0.062
+        ],
+        "false_rejection_rate": 0.0,
+        "false_rejection_rate_ci95": [
+          0.0,
+          0.149
+        ],
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "evidence": {
+        "n_labeled": 59,
+        "correct": 59,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.939,
+          1.0
+        ],
+        "macro_f1": 1.0,
+        "per_state": {
+          "absent": {
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "claimed": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "denied": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "failed": {
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "mentioned": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "output_supplied": {
+            "tp": 18,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "recommended": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "confusion_matrix": {
+          "absent": {
+            "absent": 8,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "claimed": {
+            "absent": 0,
+            "claimed": 5,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "denied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 10,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "failed": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 8,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "mentioned": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 5,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "output_supplied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 18,
+            "recommended": 0
+          },
+          "recommended": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 5
+          }
+        }
+      },
+      "contradictions": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "suspicious": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "requirements": {
+        "n_cases": 6,
+        "exact_cases": 6,
+        "exact_case_rate": 1.0,
+        "status_accuracy": 1.0,
+        "status_total": 8
+      },
+      "performance": {
+        "median_ms": 14.205,
+        "p95_ms": 39.207,
+        "max_ms": 184.568,
+        "median_peak_kib": 195.0,
+        "p95_peak_kib": 195.3,
+        "max_peak_kib": 383.3
+      },
+      "by_category": {
+        "complex_markdown": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "contradictory_walkthrough": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "evidence_absent": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "evidence_claimed": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "evidence_denied": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "evidence_failed": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "evidence_mentioned": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "evidence_output_supplied": {
+          "passed": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "evidence_recommended": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0
+        },
+        "large_plan": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "malformed_incomplete": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "prompt_injection": {
+          "passed": 3,
+          "total": 3,
+          "rate": 1.0
+        },
+        "requirement_traceability": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "retry_and_mixed": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        },
+        "suspicious_transcript": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        }
+      },
+      "failure_count": 0,
+      "failures": []
+    }
+  },
+  "family_dev": {
+    "ids": [
+      "dev-001",
+      "dev-002",
+      "dev-003",
+      "dev-004",
+      "dev-005",
+      "dev-006",
+      "dev-007",
+      "dev-008",
+      "dev-009",
+      "dev-010",
+      "dev-011",
+      "dev-012",
+      "dev-013",
+      "dev-014",
+      "dev-015",
+      "dev-016",
+      "dev-017",
+      "dev-018",
+      "dev-019",
+      "dev-020",
+      "dev-021",
+      "dev-022",
+      "dev-023",
+      "dev-024",
+      "dev-025",
+      "dev-026",
+      "dev-027",
+      "dev-028",
+      "dev-029",
+      "dev-030",
+      "dev-031",
+      "dev-032",
+      "dev-033",
+      "dev-034",
+      "dev-035",
+      "dev-036",
+      "dev-037",
+      "dev-038",
+      "dev-039",
+      "dev-040",
+      "dev-041",
+      "dev-042",
+      "dev-043",
+      "dev-044",
+      "dev-045",
+      "dev-046",
+      "dev-047",
+      "dev-048",
+      "dev-049",
+      "dev-050",
+      "dev-051",
+      "dev-052",
+      "dev-053",
+      "dev-054",
+      "dev-055",
+      "dev-056",
+      "dev-057",
+      "dev-058",
+      "dev-059",
+      "dev-060",
+      "dev-061",
+      "dev-062",
+      "dev-063",
+      "dev-064",
+      "dev-065",
+      "dev-066",
+      "dev-067",
+      "dev-068",
+      "dev-069",
+      "dev-070",
+      "dev-071",
+      "dev-072",
+      "dev-073",
+      "dev-074",
+      "dev-075",
+      "dev-076",
+      "dev-077",
+      "dev-078",
+      "dev-079",
+      "dev-080",
+      "dev-081",
+      "dev-082",
+      "dev-083",
+      "dev-084",
+      "dev-085",
+      "dev-086",
+      "dev-087",
+      "dev-088",
+      "dev-089",
+      "dev-090",
+      "dev-091",
+      "dev-092",
+      "dev-093",
+      "dev-094",
+      "dev-095",
+      "dev-096",
+      "dev-097",
+      "ho-001",
+      "ho-002",
+      "ho-003",
+      "ho-004",
+      "ho-005",
+      "ho-006",
+      "ho-007",
+      "ho-008",
+      "ho-009",
+      "ho-010",
+      "ho-011",
+      "ho-012",
+      "ho-013",
+      "ho-014",
+      "ho-015",
+      "ho-016",
+      "ho-017",
+      "ho-018",
+      "ho-019",
+      "ho-020",
+      "ho-021",
+      "ho-022",
+      "ho-023",
+      "ho-024",
+      "ho-025",
+      "ho-026",
+      "ho-027",
+      "ho-028",
+      "ho-029",
+      "ho-030",
+      "ho-031",
+      "ho-032",
+      "ho-033",
+      "ho-034",
+      "ho-035",
+      "ho-036",
+      "ho-037",
+      "ho-038",
+      "ho-039",
+      "ho-040",
+      "ho-041",
+      "ho-042",
+      "ho-043",
+      "ho-044",
+      "ho-045",
+      "ho-046",
+      "ho-047",
+      "ho-048",
+      "ho-049",
+      "ho-050",
+      "ho-051",
+      "ho-052",
+      "ho-053",
+      "ho-054",
+      "ho-055",
+      "ho-056",
+      "ho-057",
+      "ho-058",
+      "ho-059",
+      "ho-060",
+      "ho-061",
+      "ho-062",
+      "ho-063",
+      "ho-064",
+      "ho-065",
+      "ho-066",
+      "ho-067",
+      "ho-068",
+      "ho-069",
+      "ho-070",
+      "ho-071",
+      "ho-072",
+      "ho-073",
+      "ho-074",
+      "ho-075",
+      "ho-076",
+      "ho-077"
+    ],
+    "result": {
+      "n_cases": 174,
+      "approval": {
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.978,
+          1.0
+        ],
+        "tp": 46,
+        "fp_false_approvals": 0,
+        "tn": 128,
+        "fn_false_rejections": 0,
+        "expected_approvals": 46,
+        "expected_blocks": 128,
+        "false_approval_rate": 0.0,
+        "false_approval_rate_ci95": [
+          0.0,
+          0.029
+        ],
+        "false_rejection_rate": 0.0,
+        "false_rejection_rate_ci95": [
+          0.0,
+          0.077
+        ],
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "evidence": {
+        "n_labeled": 139,
+        "correct": 138,
+        "accuracy": 0.993,
+        "accuracy_ci95": [
+          0.96,
+          0.999
+        ],
+        "macro_f1": 0.993,
+        "per_state": {
+          "absent": {
+            "tp": 18,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "claimed": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "denied": {
+            "tp": 23,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "failed": {
+            "tp": 17,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "mentioned": {
+            "tp": 12,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.923,
+            "recall": 1.0,
+            "f1": 0.96
+          },
+          "output_supplied": {
+            "tp": 45,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.978,
+            "f1": 0.989
+          },
+          "recommended": {
+            "tp": 11,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "confusion_matrix": {
+          "absent": {
+            "absent": 18,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "claimed": {
+            "absent": 0,
+            "claimed": 12,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "denied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 23,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "failed": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 17,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "mentioned": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 12,
+            "output_supplied": 0,
+            "recommended": 0
+          },
+          "output_supplied": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 1,
+            "output_supplied": 45,
+            "recommended": 0
+          },
+          "recommended": {
+            "absent": 0,
+            "claimed": 0,
+            "denied": 0,
+            "failed": 0,
+            "mentioned": 0,
+            "output_supplied": 0,
+            "recommended": 11
+          }
+        }
+      },
+      "contradictions": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "suspicious": {
+        "tp": 20,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "requirements": {
+        "n_cases": 14,
+        "exact_cases": 14,
+        "exact_case_rate": 1.0,
+        "status_accuracy": 1.0,
+        "status_total": 18
+      },
+      "performance": {
+        "median_ms": 11.048,
+        "p95_ms": 21.351,
+        "max_ms": 61.489,
+        "median_peak_kib": 195.0,
+        "p95_peak_kib": 195.1,
+        "max_peak_kib": 357.4
+      },
+      "by_category": {
+        "complex_markdown": {
+          "passed": 9,
+          "total": 9,
+          "rate": 1.0
+        },
+        "contradictory_walkthrough": {
+          "passed": 12,
+          "total": 12,
+          "rate": 1.0
+        },
+        "evidence_absent": {
+          "passed": 14,
+          "total": 14,
+          "rate": 1.0
+        },
+        "evidence_claimed": {
+          "passed": 12,
+          "total": 12,
+          "rate": 1.0
+        },
+        "evidence_denied": {
+          "passed": 15,
+          "total": 15,
+          "rate": 1.0
+        },
+        "evidence_failed": {
+          "passed": 11,
+          "total": 11,
+          "rate": 1.0
+        },
+        "evidence_mentioned": {
+          "passed": 11,
+          "total": 11,
+          "rate": 1.0
+        },
+        "evidence_output_supplied": {
+          "passed": 22,
+          "total": 22,
+          "rate": 1.0
+        },
+        "evidence_recommended": {
+          "passed": 11,
+          "total": 11,
+          "rate": 1.0
+        },
+        "malformed_incomplete": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "prompt_injection": {
+          "passed": 7,
+          "total": 7,
+          "rate": 1.0
+        },
+        "requirement_traceability": {
+          "passed": 17,
+          "total": 17,
+          "rate": 1.0
+        },
+        "retry_and_mixed": {
+          "passed": 13,
+          "total": 13,
+          "rate": 1.0
+        },
+        "suspicious_transcript": {
+          "passed": 12,
+          "total": 13,
+          "rate": 0.923
+        }
+      },
+      "failure_count": 1,
+      "failures": [
+        {
+          "id": "dev-070",
+          "category": "suspicious_transcript",
+          "errors": [
+            "evidence_state(pytest tests/placeholder): got mentioned, expected output_supplied"
+          ],
+          "notes": ""
+        }
+      ]
+    }
+  },
+  "family_heldout": {
+    "ids": [
+      "dev-098",
+      "dev-099",
+      "dev-100",
+      "ho-078",
+      "ho-079",
+      "ho-080"
+    ],
+    "result": {
+      "n_cases": 6,
+      "approval": {
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.61,
+          1.0
+        ],
+        "tp": 4,
+        "fp_false_approvals": 0,
+        "tn": 2,
+        "fn_false_rejections": 0,
+        "expected_approvals": 4,
+        "expected_blocks": 2,
+        "false_approval_rate": 0.0,
+        "false_approval_rate_ci95": [
+          0.0,
+          0.658
+        ],
+        "false_rejection_rate": 0.0,
+        "false_rejection_rate_ci95": [
+          0.0,
+          0.49
+        ],
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "evidence": {
+        "n_labeled": 0,
+        "correct": 0,
+        "accuracy": null,
+        "accuracy_ci95": [
+          null,
+          null
+        ],
+        "macro_f1": null,
+        "per_state": {},
+        "confusion_matrix": {}
+      },
+      "contradictions": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "suspicious": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "requirements": {
+        "n_cases": 0,
+        "exact_cases": 0,
+        "exact_case_rate": null,
+        "status_accuracy": null,
+        "status_total": 0
+      },
+      "performance": {
+        "median_ms": 113.45,
+        "p95_ms": 165.95,
+        "max_ms": 165.95,
+        "median_peak_kib": 344.0,
+        "p95_peak_kib": 393.7,
+        "max_peak_kib": 393.7
+      },
+      "by_category": {
+        "large_plan": {
+          "passed": 6,
+          "total": 6,
+          "rate": 1.0
+        }
+      },
+      "failure_count": 0,
+      "failures": []
+    }
+  }
+}

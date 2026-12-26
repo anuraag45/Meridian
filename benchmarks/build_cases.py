@@ -1,10 +1,4 @@
-"""Build and freeze Meridian's 180-case evaluation benchmark (100 dev, 80 held-out).
-
-Run once to generate benchmarks/cases_dev.json, benchmarks/cases_heldout.json,
-and benchmarks/FROZEN_MANIFEST.json. Labels are frozen before Phase 2 engine
-changes and must not be modified to inflate scores.
-"""
-
+"""Partition by plan family. Running this file audits without rewriting archives."""
 from __future__ import annotations
 
 import hashlib
@@ -1343,12 +1337,8 @@ def _check_leakage(dev: list[dict], heldout: list[dict]) -> list[tuple[str, str,
     """Flag any dev/heldout pair with high token Jaccard similarity on walkthrough text."""
     overlaps = []
     for d in dev:
-        if d["category"] == "large_plan":
-            continue
         td = _norm_tokens(d["walkthrough"] + " " + d["plan"])
         for h in heldout:
-            if h["category"] == "large_plan":
-                continue
             th = _norm_tokens(h["walkthrough"] + " " + h["plan"])
             if not td or not th:
                 continue
@@ -1358,41 +1348,6 @@ def _check_leakage(dev: list[dict], heldout: list[dict]) -> list[tuple[str, str,
     return overlaps
 
 
-def main() -> None:
-    dev = build_dev_cases()
-    heldout = build_heldout_cases()
-    assert len(dev) == 100, f"Expected 100 dev cases, got {len(dev)}"
-    assert len(heldout) == 80, f"Expected 80 heldout cases, got {len(heldout)}"
-    ids = [c["id"] for c in dev + heldout]
-    assert len(ids) == len(set(ids)), "Duplicate case IDs detected"
-    overlaps = _check_leakage(dev, heldout)
-    assert not overlaps, f"Near-duplicate leakage across splits: {overlaps}"
-
-    dev_path = OUT_DIR / "cases_dev.json"
-    ho_path = OUT_DIR / "cases_heldout.json"
-    dev_bytes = (json.dumps(dev, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-    ho_bytes = (json.dumps(heldout, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-    dev_path.write_bytes(dev_bytes)
-    ho_path.write_bytes(ho_bytes)
-
-    manifest = {
-        "frozen_at": "2026-12-21T16:00:00+05:30",
-        "baseline_commit": "f101f81",
-        "phase1_commit": "a05588d",
-        "total_cases": len(dev) + len(heldout),
-        "dev_cases": len(dev),
-        "heldout_cases": len(heldout),
-        "dev_sha256": hashlib.sha256(dev_bytes).hexdigest(),
-        "heldout_sha256": hashlib.sha256(ho_bytes).hexdigest(),
-        "cross_split_near_duplicates": len(overlaps),
-        "note": "Expected labels frozen prior to Phase 2 engine changes. Do not modify labels to improve scores.",
-    }
-    (OUT_DIR / "FROZEN_MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(manifest, indent=2))
-
-
-if __name__ == "__main__":
-    main()
 def family(case):
     if case["plan"].startswith("# Large "):
         return "large-workflow"

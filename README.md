@@ -110,13 +110,26 @@ Additional safeguards:
 
 ---
 
-## Frozen 180-Case Benchmark Results
+## Retrospective benchmark audit
 
-Evaluated against a frozen benchmark (`benchmarks/FROZEN_MANIFEST.json`, zero cross-split near-duplicates) split into **100 dev cases** and **80 held-out cases** spanning 15 categories (retries, denials, contradictory walkthroughs, wrong counts, paraphrased requirements, ambiguous matches, duplicate checklists, nested Markdown, prompt injections, malformed files, and large 40–75 requirement plans).
+The original split had 6 cross-split pairs above the 0.78 token Jaccard cutoff when large plans were included. Its manifest excluded that family from the overlap scan. The new partition keeps all standard plans in development and all large workflow plans, including incomplete variants, together in the holdout. The revised scan found 0 overlapping pairs. Both sets have already been seen during development. This is a stress check on one family with no evidence-state labels in the new holdout. It cannot estimate accuracy on new agent output.
+
+Same-engine comparison from [the rerun](benchmarks/family-20261226T185105177977Z.json) at `ca350b5`. The earlier family-20261226T185021447071Z.json still used the old checker and is superseded for overlaps. Run `python benchmarks/run_families.py` to create a new dated result.
+
+| Split | Correct approvals and blocks | False approvals / expected blocks | Evidence macro F1 (labels) |
+|---|---:|---:|---:|
+| original_dev | 100/100 | 0/72 | 0.988 (80) |
+| original_heldout | 80/80 | 0/58 | 1.0 (59) |
+| family_dev | 174/174 | 0/128 | 0.993 (139) |
+| family_heldout | 6/6 | 0/2 | unavailable (0) |
+
+### Historical comparison on the original split
+
+The manifest checks file identity. It does not establish when tuning stopped.
 
 These results evaluate **deterministic safeguards** using a fixed always-approving stub model (clearly separated from live LLM evaluation via `benchmarks/live_eval.py`).
 
-### Held-out Split (`n = 80`, first pass, un-tuned)
+### Held-out Split (`n = 80`, historical Phase 2)
 
 | Metric | `f101f81` (Original) | `a05588d` (Phase 1) | **Phase 2** |
 |---|---:|---:|---:|
@@ -125,15 +138,15 @@ These results evaluate **deterministic safeguards** using a fixed always-approvi
 | False Rejection Rate (`FN / 22`) | 0.0% (0/22) | 63.6% (14/22) | **4.5% (1/22)** |
 | Approval F1 | 0.458 | 0.471 | **0.977** |
 | Evidence Macro F1 (`n = 59`) | 0.103 | 0.531 | **0.983** |
-| Requirement Exact Match | 0.0% | 33.3% | **100.0%** |
+| Requirement Exact Match (6 cases) | 0.0% | 33.3% | **100.0%** |
 | Contradiction F1 | 0.000 | 0.600 | **1.000** |
 | Suspicious Transcript F1 | 0.000 | 0.429 | **1.000** |
-| Latency median / p95 | 27.8 / 46.3 ms | 8.9 / 18.6 ms | **11.7 / 35.3 ms** |
+| Latency median / p95 | 27.8 / 46.3 ms | 8.9 / 18.6 ms | **10.153 / 25.913 ms** |
 | Peak Python memory p95 | 20.3 KiB | 522.5 KiB | **75.6 KiB** |
 
-> **Honest failure analysis:** The single Phase 2 un-tuned held-out miss (`ho-005`) uses a 3-equals header (`=== test session starts ===`) rather than pytest's usual `====` banner, causing the collector to stop early and classify it conservatively as `claimed` (safe false rejection, zero false approvals).
+> **Honest failure analysis:** The single Phase 2 held-out miss (`ho-005`) uses a 3-equals header (`=== test session starts ===`) rather than pytest's usual `====` banner, causing the collector to stop early and classify it conservatively as `claimed` (safe false rejection, zero false approvals).
 >
-> **Phase 3 independent challenge dataset (`n = 80`, non-templated, multi-framework, assistant-authored synthetic):** Un-tuned Phase 2 scored **95.0% accuracy [87.8–98.0% CI]**, **0.0% false approvals (0/49)**, **12.9% false rejections (4/31)**, and **0.873 evidence macro F1** (`benchmarks/results_challenge_phase2.json`). After adding general Maven, Gradle, Playwright, and 3-equals banner support, post-refinement Phase 3 scored **97.5% accuracy**, **0.0% false approvals (0/49)**, **6.5% false rejections (2/31)**, and **0.956 evidence macro F1** (`benchmarks/results_challenge_phase3.json`).
+> **Phase 3 challenge dataset (`n = 80`, non-templated, multi-framework, assistant-authored synthetic):** Pre-refinement Phase 2 scored **95.0% accuracy [87.8–98.0% CI]**, **0.0% false approvals (0/49)**, **12.9% false rejections (4/31)**, and **0.873 evidence macro F1** (`benchmarks/results_challenge_phase2.json`). After adding general Maven, Gradle, Playwright, and 3-equals banner support, post-refinement Phase 3 scored **97.5% accuracy**, **0.0% false approvals (0/49)**, **6.5% false rejections (2/31)**, and **0.956 evidence macro F1** (`benchmarks/results_challenge_phase3.json`).
 >
 > **Disclosure:** All benchmark datasets are assistant-authored synthetic fixtures, not independent human-labelled production evidence. Live LLM evaluation is opt-in and has not been executed (`benchmarks/live_eval.py`). Real-world sanitized evaluation is implemented in `benchmarks/real_world_eval.py` and marked `pending` awaiting human annotation.
 

@@ -45,7 +45,7 @@ def test_label_and_cap(text, state, folder):
 
 
 @pytest.mark.parametrize("name", ["implementation_plan.md", "task.md", "walkthrough.md"])
-@pytest.mark.parametrize("data", [None, b"", b"\xff", b"x" * (LIMIT + 1)])
+@pytest.mark.parametrize("data", [None, b"", b"\xff", b"x" * (LIMIT + 1)], ids=["missing", "empty", "invalid-utf8", "oversized"])
 def test_unavailable(folder, name, data):
     path = folder / name
     if data is None:

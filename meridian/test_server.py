@@ -149,3 +149,16 @@ def test_serve_reports_port_in_use_without_traceback(capsys):
 def test_serve_rejects_out_of_range_port(capsys):
     assert serve(demo=True, port=99999) == 2
     assert "Cannot start server" in capsys.readouterr().err
+
+
+def test_benchmarks_absent_returns_clear_json_not_500(demo_port, monkeypatch, tmp_path):
+    # An installed package has no benchmarks/ directory next to it.
+    monkeypatch.setattr("meridian.server.BENCH_DIR", tmp_path / "missing")
+    status, _, body = _request(demo_port, "GET", "/api/benchmarks")
+    data = json.loads(body)
+    assert status == 200
+    assert data["runs"] == {} and "source checkout" in data["message"]
+    status, ctype, body = _request(demo_port, "POST", "/api/benchmarks/run", b"")
+    assert status == 404
+    assert ctype.startswith("application/json")
+    assert "source checkout" in json.loads(body)["error"]

@@ -34,6 +34,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 WEB_DIR = Path(__file__).resolve().parent / "web"
 DEMO_DIR = Path(__file__).resolve().parent / "demo"
 BENCH_DIR = REPO_ROOT / "benchmarks"
+BENCH_UNAVAILABLE = (
+    "Benchmarks are only available from a source checkout of the Meridian repository; "
+    "the benchmarks/ directory is not part of the installed package."
+)
 
 DEMO_LABELS = {
     "export-hidden-failure": {
@@ -335,6 +339,8 @@ class MeridianState:
         }
 
     def get_benchmarks_payload(self) -> dict:
+        if not BENCH_DIR.is_dir():
+            return {"manifest": None, "runs": {}, "challenge": None, "message": BENCH_UNAVAILABLE}
         manifest = None
         mp = BENCH_DIR / "FROZEN_MANIFEST.json"
         if mp.is_file():
@@ -535,6 +541,9 @@ def make_handler(state: MeridianState):
             parsed = urlparse(self.path)
             path = unquote(parsed.path)
             if path == "/api/benchmarks/run":
+                if not BENCH_DIR.is_dir():
+                    self._send_json({"error": BENCH_UNAVAILABLE}, HTTPStatus.NOT_FOUND)
+                    return
                 try:
                     self._send_json(state.run_benchmark_now())
                 except Exception as exc:

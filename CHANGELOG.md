@@ -12,8 +12,23 @@ First packaged release. The review engine, offline inspector and dashboard preda
 this version; 1.0.0 adds the audit fixes, packaging, CI, Docker image, GitHub Action
 and dashboard tests.
 
+### Security
+
+- The GitHub Action confines `path` and `junit` to `GITHUB_WORKSPACE` and neutralizes `@mentions`
+  in comments built from artifact text.
+
+### Fixed
+
+- `npm test` uses an explicit file so it runs on Node 20 and 22 and on Windows shells.
+- In-package `test_*.py` files and `conftest.py` are no longer shipped in the wheel (`setup.py` build hook).
+- `/api/benchmarks` and `/api/benchmarks/run` answer with a clear JSON message instead of a 500
+  when `benchmarks/` is absent (installed package).
+
 ### Added
 
+- Release workflow fails when the pushed tag is not `v` plus `meridian.__version__`; the CI package job
+  asserts the wheel ships `meridian/web` and `meridian/demo` and contains no test files.
+- Third-party actions in workflows and `action.yml` are pinned to commit SHAs (version in a comment).
 - `pyproject.toml` packaging with a `meridian` console command and `meridian --version`.
   The demo data now lives in `meridian/demo/` so `meridian serve --demo` works from an installed wheel.
 - `ruff` and `mypy` configuration, with the existing findings fixed.
@@ -34,7 +49,7 @@ and dashboard tests.
 ### Changed
 
 - Source-text assertions in `meridian/test_web_contract.py` were replaced by behavioral JS tests.
-- README, VALIDATION and standards documents report the current test counts (529 Python, 13 JS).
+- README, VALIDATION and standards documents report the current test counts (533 Python, 13 JS).
 
 ### Fixed
 

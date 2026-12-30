@@ -41,7 +41,7 @@ Act as a strict senior reviewer of your own output, not a code generator that ma
 - `hooks/pre-push` + `hooks/install.sh` + `hooks/README.md` — version-controlled git pre-push hook running `meridian.cli review --no-loop`, gating the push on the verdict (blocks on changes_requested/rejected/tool-failure, fails open when no Antigravity conversation exists for this push). Supports `MERIDIAN_HOOK_BASE_DIR` env var override for manual testing.
 - `audit_batch_review.py` — a standalone, project-root-level (NOT inside `meridian/`) batch audit utility that runs every discoverable conversation through the real review pipeline, for stress-testing against real data. Requires `--confirm` to actually run (consumes real API quota); `--dry-run` validates without calling the LLM.
 
-At last full count, 529 Python tests pass (`python -m pytest -q`) plus 13 JS dashboard tests (`npm test`), independently re-run and verified — not self-reported — at effectively every step of this project.
+At last full count, 533 Python tests pass (`python -m pytest -q`) plus 13 JS dashboard tests (`npm test`), independently re-run and verified — not self-reported — at effectively every step of this project.
 
 ## Four real bugs found via actual usage — these define the project's quality bar
 

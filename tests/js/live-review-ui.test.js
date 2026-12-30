@@ -1,11 +1,11 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const { loadApp, loadFixtures, HOSTILE, settle, jsonResponse } = require("./harness");
 
 const CID = "export-hidden-failure";
-const GOOD = {
-  available: true,
+const REVIEW = {
   status: "changes_requested",
   summary: "Walkthrough admits the export tests were not run.",
   issues: [{ text: "Tests not run", severity: "critical", reference: "walkthrough", action: "Run them." }],
@@ -14,6 +14,8 @@ const GOOD = {
   source: "live_llm",
   model: "gemini-3.1-flash-lite",
 };
+// Real success shape returned by scripts/api/live-review.js.
+const GOOD = { available: true, review: REVIEW };
 
 function live(post, { probe = jsonResponse({ available: true }) } = {}) {
   return (url, opts = {}) => {
@@ -67,7 +69,7 @@ test("success renders labelled live output with execution_verified false", async
 });
 
 test("hostile endpoint strings render as text only", async () => {
-  const bad = { ...GOOD, summary: HOSTILE, model: HOSTILE, issues: [{ text: HOSTILE, severity: "minor", reference: HOSTILE, action: HOSTILE }] };
+  const bad = { available: true, review: { ...REVIEW, summary: HOSTILE, model: HOSTILE, issues: [{ text: HOSTILE, severity: "minor", reference: HOSTILE, action: HOSTILE }] } };
   const app = await openWorkspace(live(() => jsonResponse(bad)));
   btn(app).click();
   await settle();
@@ -144,4 +146,61 @@ test("button is a real button that activates from the keyboard", async () => {
   btn(app).click();
   await settle();
   assert.match(app.$("#live-review").textContent, /LIVE LLM OUTPUT/);
+});
+
+test("flat legacy shape (no review wrapper) is rejected as an error", async () => {
+  const app = await openWorkspace(live(() => jsonResponse(REVIEW)));
+  btn(app).click();
+  await settle();
+  assert.match(status(app).textContent, /Live review failed/);
+  assert.equal(app.$(".live-result"), null);
+});
+
+// Client/server contract: the real serverless handler (upstream Gemini mocked) behind the UI's fetch.
+function realHandlerRoute(upstreamVerdict) {
+  const { createHandler } = require(path.join(__dirname, "..", "..", "scripts", "api", "live-review.js"));
+  const handler = createHandler({
+    env: { GEMINI_API_KEY: "test-key-not-real" },
+    log: () => {},
+    fetch: async () => ({
+      status: 200,
+      text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(upstreamVerdict) }] } }] }),
+    }),
+  });
+  return (url, opts = {}) => {
+    if (url !== "/api/live-review") return undefined;
+    const method = opts.method || "GET";
+    const text = opts.body || "";
+    const req = {
+      method,
+      headers: { host: "demo.example.test", origin: "https://demo.example.test", "x-forwarded-for": "9.9.9.9" },
+      [Symbol.asyncIterator]: async function* () { if (text) yield Buffer.from(text); },
+    };
+    return new Promise((resolve, reject) => {
+      const res = {
+        statusCode: 200,
+        headers: {},
+        setHeader(k, v) { this.headers[k.toLowerCase()] = v; },
+        end(b) { resolve({ ok: this.statusCode >= 200 && this.statusCode < 300, status: this.statusCode, json: async () => JSON.parse(b) }); },
+      };
+      handler(req, res).catch(reject);
+    });
+  };
+}
+
+test("contract: real createHandler output renders as a successful live review", async () => {
+  const app = await openWorkspace(realHandlerRoute({
+    status: "changes_requested",
+    summary: "Contract summary from handler.",
+    issues: [{ text: "Contract issue text", severity: "moderate", reference: "walkthrough", action: "Fix it." }],
+  }));
+  assert.equal(btn(app).disabled, false);
+  btn(app).click();
+  await settle(20);
+  assert.doesNotMatch(status(app).textContent, /failed/);
+  assert.equal(status(app).textContent, "Live review complete.");
+  const text = app.$("#live-review").textContent;
+  assert.match(text, /Contract summary from handler/);
+  assert.match(text, /Contract issue text/);
+  assert.match(text, /execution_verified: false/);
 });

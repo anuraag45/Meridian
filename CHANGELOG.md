@@ -13,7 +13,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- "Run live Gemini review" button in the hosted static demo, backed by the `docs/api/live-review.js` Vercel function (key only in `GEMINI_API_KEY`, fixed model and prompt, size and rate limits, quota fallback to the precomputed result). 31 new JS tests and a tracked-file secret scan; totals are now 537 Python and 44 JS tests.
+- "Run live Gemini review" button in the hosted static demo, backed by the `docs/api/live-review.js` Vercel function (key only in `GEMINI_API_KEY`, fixed model and prompt, size and rate limits, quota fallback to the precomputed result). 33 new JS tests and a tracked-file secret scan; totals are now 537 Python and 46 JS tests.
 - Dependabot updates for pinned GitHub Actions.
 
 ## [1.0.0]

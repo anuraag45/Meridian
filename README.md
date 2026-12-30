@@ -3,7 +3,7 @@
 ![Meridian demo: overview, Inspect contradiction, highlighted walkthrough.md:6, evidence explorer, evaluation lab](examples/screenshots/demo.gif)
 
 [![CI](https://github.com/anuraag45/Meridian/actions/workflows/test.yml/badge.svg)](https://github.com/anuraag45/Meridian/actions/workflows/test.yml)
-![Tests: 537 Python + 44 JS](https://img.shields.io/badge/tests-537%20python%20%2B%2044%20js-brightgreen)
+![Tests: 537 Python + 46 JS](https://img.shields.io/badge/tests-537%20python%20%2B%2046%20js-brightgreen)
 ![Python 3.10 | 3.11](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)
 
 **Meridian checks whether an AI coding agent's completion claims are supported by its own artifacts and evidence.**

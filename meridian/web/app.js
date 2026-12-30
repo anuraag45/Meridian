@@ -419,7 +419,7 @@
       const data = await res.json().catch(() => ({}));
       if (data && (data.quota_exhausted || data.rate_limited)) next = { phase: "quota" };
       else if (data && data.available === false) next = { phase: "unavailable" };
-      else if (res.ok && data && typeof data.status === "string" && Array.isArray(data.issues)) next = { phase: "done", result: data };
+      else if (res.ok && data && data.review && typeof data.review === "object" && typeof data.review.status === "string" && Array.isArray(data.review.issues)) next = { phase: "done", result: data.review };
       else next = { phase: "error" };
     } catch (_) {
       next = { phase: "error" };

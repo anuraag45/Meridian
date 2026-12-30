@@ -271,7 +271,7 @@ def _row_to_record(row: tuple) -> ReviewRecord | None:
 
 def save_review(
     conversation_id: str,
-    verdict: "Verdict",
+    verdict: Verdict,
     missing_artifacts: list[str],
     db_path: Path | None = None,
     provenance: list[dict] | None = None,

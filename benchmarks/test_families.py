@@ -7,7 +7,7 @@ def test_repeated_large_plan_is_detected():
 
 
 def test_no_family_or_case_crosses_split():
-    from build_cases import family_split, family
+    from build_cases import family, family_split
 
     all_cases = build_dev_cases() + build_heldout_cases()
     dev, heldout = family_split(all_cases)

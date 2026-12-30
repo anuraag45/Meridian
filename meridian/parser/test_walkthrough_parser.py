@@ -25,7 +25,6 @@ from meridian.parser.walkthrough_parser import (
     _parse_source,
 )
 
-
 # ---------------------------------------------------------------------------
 # Inline sample markdown fixtures
 # ---------------------------------------------------------------------------

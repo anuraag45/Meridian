@@ -63,24 +63,25 @@ conversation directory (plan, task, walkthrough) + optional JUnit XML
 ### Offline inspection (zero external dependencies)
 
 ```sh
-python -m meridian.offline examples/demo/export-hidden-failure --format plain
-python -m meridian.offline examples/demo/payment-retry-success --junit examples/demo/payment-retry-success/junit-payments.xml --format json
+python -m meridian.offline meridian/demo/export-hidden-failure --format plain
+python -m meridian.offline meridian/demo/payment-retry-success --junit meridian/demo/payment-retry-success/junit-payments.xml --format json
 ```
 
 Exit `1` is intentional for offline inspections because Meridian never approves changes without human or CI confirmation. Supported formats: `plain`, `json`, `markdown`, `html`.
 
-### Full CLI (install `requirements.txt` for LLM review & Markdown-it parsers)
+### Full CLI (installs the `meridian` command with LLM review & Markdown-it parsers)
 
 ```sh
 python -m venv .venv
 # PowerShell: .\.venv\Scripts\Activate.ps1
 # POSIX:      source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install .          # add [dev] for pytest, ruff and mypy
 
-python -m meridian.cli serve --demo
+meridian --help
+meridian serve --demo            # same as: python -m meridian.cli serve --demo
 python -m meridian.cli serve --base-dir path/to/conversations --port 8765
-python -m meridian.cli dashboard --base-dir examples/demo --output local-review.html
-python -m meridian.cli review --base-dir examples/demo --conversation-id payment-retry-success --no-loop
+python -m meridian.cli dashboard --base-dir meridian/demo --output local-review.html
+python -m meridian.cli review --base-dir meridian/demo --conversation-id payment-retry-success --no-loop
 python -m meridian.cli history --conversation-id export-hidden-failure --limit 10
 python -m meridian.cli history --conversation-id export-hidden-failure --compare
 ```

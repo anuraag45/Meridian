@@ -22,6 +22,7 @@ import tracemalloc
 from collections import Counter
 from pathlib import Path
 from statistics import median
+from typing import Any, cast
 
 STATES = ("absent", "mentioned", "recommended", "denied", "claimed", "failed", "output_supplied")
 
@@ -130,7 +131,7 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
             t0 = time.perf_counter()
             ctx = build_review_context(conv)
             payload = to_llm_payload(ctx)
-            verdict = review(payload, AlwaysApprover())
+            verdict = review(payload, cast(Any, AlwaysApprover()))  # duck-typed stub; meridian is imported lazily
             elapsed_ms = (time.perf_counter() - t0) * 1000
             _, peak = tracemalloc.get_traced_memory()
             tracemalloc.stop()
@@ -209,7 +210,7 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
                     req_exact_cases += 1
                 else:
                     case_errs.append(f"req_statuses: got {pred_reqs}, expected {exp_reqs}")
-                for er, pr in zip(exp_reqs, pred_reqs):
+                for er, pr in zip(exp_reqs, pred_reqs, strict=False):
                     req_status_total += 1
                     if er == pr:
                         req_status_correct += 1
@@ -227,21 +228,21 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
     # Confusion matrix for evidence states
     all_labels = sorted(set(ev_expected) | set(ev_predicted))
     confusion = {exp: {pred: 0 for pred in all_labels} for exp in sorted(set(ev_expected))}
-    for e, p in zip(ev_expected, ev_predicted):
+    for e, p in zip(ev_expected, ev_predicted, strict=False):
         confusion[e][p] += 1
 
     per_state = {}
     f1_vals = []
     for s in sorted(set(ev_expected)):
-        tp = sum(1 for e, p in zip(ev_expected, ev_predicted) if e == s and p == s)
-        fp = sum(1 for e, p in zip(ev_expected, ev_predicted) if e != s and p == s)
-        fn = sum(1 for e, p in zip(ev_expected, ev_predicted) if e == s and p != s)
+        tp = sum(1 for e, p in zip(ev_expected, ev_predicted, strict=False) if e == s and p == s)
+        fp = sum(1 for e, p in zip(ev_expected, ev_predicted, strict=False) if e != s and p == s)
+        fn = sum(1 for e, p in zip(ev_expected, ev_predicted, strict=False) if e == s and p != s)
         m = _prf(tp, fp, fn)
         per_state[s] = m
         if m["f1"] is not None:
             f1_vals.append(m["f1"])
 
-    ev_correct = sum(1 for e, p in zip(ev_expected, ev_predicted) if e == p)
+    ev_correct = sum(1 for e, p in zip(ev_expected, ev_predicted, strict=False) if e == p)
     n_blocks = app_fp + app_tn
     n_approvals = app_tp + app_fn
     n_total = len(cases)

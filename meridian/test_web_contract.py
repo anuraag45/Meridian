@@ -13,8 +13,8 @@ import pytest
 
 from meridian.dashboard import dashboard
 from meridian.persistence.store import save_review
-from meridian.review.llm_reviewer import ScoredIssue, Verdict
 from meridian.review.inspection import scan
+from meridian.review.llm_reviewer import ScoredIssue, Verdict
 from meridian.server import DEMO_DIR, WEB_DIR, create_server
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -24,7 +24,7 @@ when optional artifact files are absent.
 from __future__ import annotations
 
 import dataclasses
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from meridian.review.inspection import Inspection, analyze, read_files
 
@@ -70,11 +70,11 @@ class ReviewContext:
     """
 
     conversation_id: str
-    plan: "ImplementationPlan | None"
-    tasks: "TaskChecklist | None"
-    walkthrough: "Walkthrough | None"
+    plan: ImplementationPlan | None
+    tasks: TaskChecklist | None
+    walkthrough: Walkthrough | None
     missing_artifacts: list[str]
-    evidence_check: "list[EvidenceItem]"
+    evidence_check: list[EvidenceItem]
     inspection: Inspection | None = None
 
 
@@ -114,8 +114,8 @@ def build_review_context(artifacts) -> ReviewContext:  # type: ignore[no-untyped
         ],
         result,
     )
-    parsed = []
-    for (name, text), parser in zip(docs.items(), (parse_plan, parse_tasks, parse_walk)):
+    parsed: list[Any] = []
+    for (name, text), parser in zip(docs.items(), (parse_plan, parse_tasks, parse_walk), strict=False):
         try:
             parsed.append(parser(text) if text else None)
         except (ValueError, IndexError, RecursionError, KeyError, TypeError) as exc:

@@ -195,7 +195,7 @@ def _lexical_overlap(req_tokens: set[str], cand_tokens: set[str]) -> float:
 
 def read_files(paths, result: Inspection) -> dict[str, str]:
     docs: dict[str, str] = {}
-    for name, path in zip(NAMES, paths):
+    for name, path in zip(NAMES, paths, strict=False):
         docs[name] = ""
         try:
             if path is None or path.is_symlink() or not path.is_file():
@@ -581,7 +581,7 @@ def analyze(
         ambiguous_notes: list[str] = []
 
         if explicit_id:
-            def _id_hit(value: str) -> bool:
+            def _id_hit(value: str, token: str = token) -> bool:
                 return bool(token) and f" {token} " in f" {value} "
 
             related = [row for row in checklist if _id_hit(row[1])]
@@ -652,6 +652,7 @@ def analyze(
 
         # Explainable summary & next action
         if status == "linked":
+            assert task is not None and claim is not None  # guaranteed by the status rules above
             explanation = (
                 f"Matched via {match_method} (score {match_score:.2f}) to completed task.md:{task[0]} "
                 f"and walkthrough.md:{claim[0]}."
@@ -671,6 +672,7 @@ def analyze(
                 explanation = f"Found walkthrough.md:{claim[0]} but no matching checklist item in task.md."
                 rec_action = "Add a corresponding checklist item to task.md."
             else:
+                assert task is not None  # partial requires a task or claim; neither earlier branch matched
                 explanation = f"Task task.md:{task[0]} is {task[2]} (not done)."
                 rec_action = "Finish the task or update agreed scope."
         else:

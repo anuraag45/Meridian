@@ -32,7 +32,6 @@ from typing import Literal
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
-
 # ---------------------------------------------------------------------------
 # Data model
 # ---------------------------------------------------------------------------
@@ -109,6 +108,11 @@ _LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 # Matches the change-type tag at the start of a level-4 heading.
 _CHANGE_TYPE_RE = re.compile(r"\[(NEW|MODIFY|DELETE)\]", re.IGNORECASE)
+_CHANGE_TYPES: dict[str, Literal["NEW", "MODIFY", "DELETE"]] = {
+    "NEW": "NEW",
+    "MODIFY": "MODIFY",
+    "DELETE": "DELETE",
+}
 
 # Detects a Windows drive-letter at the start of the URL path component,
 # e.g. "/c:/project/file.py" (urlparse leaves the leading slash).
@@ -248,7 +252,7 @@ def _extract_inline_text(inline_token: Token) -> str:
             # href stored in attrs
             href = ""
             if child.attrs:
-                href = child.attrs.get("href", "")
+                href = str(child.attrs.get("href", ""))
             parts.append("[")
             parts.append(href)  # will be overridden by link_close text join
         elif ct == "link_close":
@@ -408,7 +412,7 @@ def _parse_proposed_changes(tokens: list[Token]) -> list[ChangeBlock]:
     """
     blocks: list[ChangeBlock] = []
     current_category = ""
-    current_change_type: Literal["NEW", "MODIFY"] | None = None
+    current_change_type: Literal["NEW", "MODIFY", "DELETE"] | None = None
     current_filename = ""
     current_file_path = ""
     current_resolved_path = ""
@@ -455,7 +459,7 @@ def _parse_proposed_changes(tokens: list[Token]) -> list[ChangeBlock]:
                 m_type = _CHANGE_TYPE_RE.search(heading_text)
                 if m_type:
                     raw_type = m_type.group(1).upper()
-                    current_change_type = raw_type if raw_type in ("NEW", "MODIFY", "DELETE") else None
+                    current_change_type = _CHANGE_TYPES.get(raw_type)
                 else:
                     current_change_type = None  # unrecognised — skip body
 

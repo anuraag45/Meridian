@@ -8,7 +8,7 @@ import os
 import re
 import time
 from abc import ABC, abstractmethod
-from typing import Literal
+from typing import Literal, cast
 from urllib import parse, request
 
 from google import genai
@@ -441,7 +441,8 @@ def _parse_verdict(raw_json: str) -> Verdict:
         if not text.strip() or len(text) > 2000 or not summary.strip():
             raise ValueError("Invalid finding text")
         scored_issues.append(
-            ScoredIssue(text, severity, item.get("reference", ""), item.get("action", ""))
+            ScoredIssue(
+                text, cast(Literal["critical", "moderate", "minor"], severity), item.get("reference", ""), item.get("action", ""))
         )
 
     if status in ("changes_requested", "rejected") and not scored_issues:
@@ -640,7 +641,7 @@ def _incomplete_task_items(tasks) -> list[str]:
         def _walk_dict(items: list[dict]) -> None:
             for item in items:
                 status = item.get("status")
-                status_str = status.value if hasattr(status, "value") else status
+                status_str = getattr(status, "value", status)
                 if status_str != "done":
                     result.append(f"[{status_str}] {item.get('text', '')}")
                 _walk_dict(item.get("children", []))
@@ -790,6 +791,7 @@ def review(payload: dict, provider: ReviewProvider | None = None) -> Verdict:
             for field, name in zip(
                 ("plan", "task", "walkthrough"),
                 ("implementation_plan.md", "task.md", "walkthrough.md"),
+                strict=True,
             ):
                 if row[field]:
                     references.add(f"{name}:{row[field]}")
@@ -830,7 +832,7 @@ def review(payload: dict, provider: ReviewProvider | None = None) -> Verdict:
                     or len(parsed.issues) > 50
                 ):
                     raise ValueError("Invalid response length")
-                unique = {}
+                unique: dict[tuple[str, str], ScoredIssue] = {}
                 for issue in parsed.issues:
                     if (
                         issue.reference not in references

@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meridian"
+dynamic = ["version"]
+description = "Local-first reviewer that checks AI coding-agent artifacts against evidence before approval."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "markdown-it-py>=4.4",
+    "google-genai>=2.33",
+    "pydantic>=2.14",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+]
+
+[project.scripts]
+meridian = "meridian.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "meridian.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["meridian*"]
+exclude = ["meridian.test_*"]
+
+[tool.setuptools.package-data]
+meridian = ["web/*", "demo/**/*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = ["docs", "examples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# E501: the codebase is not auto-formatted and carries long prose/HTML/JSON strings;
+# line length is not enforced.
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+
+[tool.ruff.lint.per-file-ignores]
+# These scripts prepend the repo root to sys.path before importing meridian so they
+# run from a source checkout without installing the package.
+"benchmarks/real_world_eval.py" = ["E402"]
+"scripts/export_static_demo.py" = ["E402"]

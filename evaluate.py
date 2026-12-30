@@ -55,7 +55,7 @@ def run():
             (folder / name).write_bytes(
                 (Path(__file__).parent / "examples/reviews/search" / name).read_bytes()
             )
-        for text, expected in CASES:
+        for text, _expected in CASES:
             (folder / "walkthrough.md").write_text(
                 "# Report\nREQ-3 matches Unicode titles.\n" + text, encoding="utf8"
             )
@@ -82,7 +82,7 @@ def run():
         return round(n / d, 3) if d else None
 
     def metric(state):
-        tp = sum(x == state and y == state for x, y in zip(expected, labels))
+        tp = sum(x == state and y == state for x, y in zip(expected, labels, strict=False))
         return dict(
             precision=ratio(tp, labels.count(state)), recall=ratio(tp, expected.count(state))
         )
@@ -93,9 +93,9 @@ def run():
                 by_state={s: metric(s) for s in sorted(set(expected))},
                 cases=len(CASES),
                 expected_approvals=sum(good),
-                false_approvals=sum(a and not g for a, g in zip(approvals, good)),
-                false_rejections=sum(g and not a for a, g in zip(approvals, good)),
-                correct_labels=sum(s == label for (_, s), label in zip(CASES, labels)),
+                false_approvals=sum(a and not g for a, g in zip(approvals, good, strict=False)),
+                false_rejections=sum(g and not a for a, g in zip(approvals, good, strict=False)),
+                correct_labels=sum(s == label for (_, s), label in zip(CASES, labels, strict=False)),
                 correct_requirement_sets=sum(coverage) if coverage else None,
                 consistent=len(CASES),
                 median_ms=round(median(latencies), 3),

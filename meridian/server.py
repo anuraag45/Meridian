@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
-import subprocess
 import sys
 import threading
 import webbrowser
@@ -21,6 +20,7 @@ from collections import Counter
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 from meridian.discovery.brain_locator import get_conversation_by_id, list_conversations
@@ -32,7 +32,7 @@ from meridian.review.provenance import MAX_REPORT_BYTES, import_junit_xml, parse
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WEB_DIR = Path(__file__).resolve().parent / "web"
-DEMO_DIR = REPO_ROOT / "examples" / "demo"
+DEMO_DIR = Path(__file__).resolve().parent / "demo"
 BENCH_DIR = REPO_ROOT / "benchmarks"
 
 DEMO_LABELS = {
@@ -359,7 +359,7 @@ class MeridianState:
     def run_benchmark_now(self) -> dict:
         from benchmarks.run_benchmark import evaluate_split
 
-        out = {
+        out: dict[str, Any] = {
             "label": "phase2-fresh-run",
             "root": str(REPO_ROOT),
             "python": sys.version.split()[0],
@@ -514,8 +514,8 @@ def make_handler(state: MeridianState):
                 else:
                     self._send_json(detail)
             elif path == "/api/history":
-                cid = qs.get("conversation_id", [None])[0]
-                self._send_json(state.get_history_payload(cid))
+                query_cid = qs.get("conversation_id", [None])[0]
+                self._send_json(state.get_history_payload(query_cid))
             elif path.startswith("/api/history/"):
                 cid = path[len("/api/history/") :]
                 self._send_json(state.get_history_payload(cid))

@@ -1,6 +1,6 @@
 """Export a sanitized, deployment-safe static interactive demo to docs/.
 
-Uses the genuine Meridian Python review engine on examples/demo/ to generate
+Uses the genuine Meridian Python review engine on meridian/demo/ to generate
 precomputed JSON payloads bundled with the existing frontend assets.
 Never includes personal paths, credentials, private conversations, or DB data.
 """
@@ -31,7 +31,7 @@ def main() -> None:
 
     state = MeridianState(DEMO_DIR, demo=True)
     overview = state.get_overview()
-    overview["base_dir"] = "examples/demo (sanitized static snapshot)"
+    overview["base_dir"] = "meridian/demo (sanitized static snapshot)"
     overview["mode"] = "static_demo"
     overview["system"]["provider_configured"] = False
     overview["system"]["static_demo"] = True
@@ -56,7 +56,7 @@ def main() -> None:
         "gemini_key_set": False,
         "api_key_set": False,
         "offline_mode": True,
-        "base_dir": "examples/demo (sanitized static snapshot)",
+        "base_dir": "meridian/demo (sanitized static snapshot)",
         "demo_mode": True,
         "db_path": "(local only — disabled in static demo)",
         "db_exists": False,

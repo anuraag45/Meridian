@@ -85,7 +85,7 @@ def _run_review_for_conversation(conv: ConversationArtifacts, fmt="terminal", ex
         print(f"Reading artifacts for {clean(conv.conversation_id)}…", file=sys.stderr)
     ctx = build_review_context(conv)
 
-    if expected and ctx.inspection.digest != expected:
+    if expected and ctx.inspection is not None and ctx.inspection.digest != expected:
         print("Artifacts differ from the selected snapshot.", file=sys.stderr)
         return 1
     # 2. If all three artifacts are missing, exit 1 without calling LLM.

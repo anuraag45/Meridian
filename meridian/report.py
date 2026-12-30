@@ -170,7 +170,9 @@ HEAD = (
 
 def fragment(report):
     a = report.inspection
-    esc = lambda v: html.escape(clean(v))
+    def esc(v):
+        return html.escape(clean(v))
+
     parts = [
         f"<h1>{esc(a.conversation_id)}</h1><strong>{esc(report.verdict.replace('_', ' ').title())}</strong>"
     ]

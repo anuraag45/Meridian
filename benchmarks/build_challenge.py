@@ -139,7 +139,7 @@ def build_challenge_cases() -> list[dict]:
         expected_approval=True, primary_command="./gradlew test", expected_evidence_state="output_supplied")
 
     # 2. Realistic developer narratives & ambiguous execution claims (12 cases)
-    for idx, (cid, walk, exp_state, exp_app) in enumerate([
+    for _idx, (cid, walk, exp_state, exp_app) in enumerate([
         ("ch-017", "I ran the new feature end-to-end manually and it felt solid; pytest tests/billing probably passes too.", "mentioned", False),
         ("ch-018", "As noted in our onboarding docs, engineers typically invoke `pytest tests/billing` before opening a PR.", "mentioned", False),
         ("ch-019", "Everything should be good once CI executes `pytest tests/billing` tonight.", "recommended", False),

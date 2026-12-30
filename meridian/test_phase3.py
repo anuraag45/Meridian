@@ -10,7 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from benchmarks.real_world_eval import prepare_annotation_template, sanitize_text, score_annotated_dataset
+from benchmarks.real_world_eval import (
+    prepare_annotation_template,
+    sanitize_text,
+    score_annotated_dataset,
+)
 from meridian.report import build, render
 from meridian.review.evidence_checker import classify
 from meridian.review.github_ci import (

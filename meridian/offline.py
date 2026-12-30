@@ -1,7 +1,9 @@
 """Inspect artifact text without model calls, command execution or approval."""
 
 import argparse
+import io
 from pathlib import Path
+from typing import cast
 
 from meridian.report import build, render
 from meridian.review.inspection import scan
@@ -22,7 +24,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     import sys
 
-    sys.stdout.reconfigure(encoding="utf-8")
+    cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8")
     reports = tuple(import_junit_xml(p, commit_sha=args.commit) for p in args.junit)
     print(render(build(scan(args.folder, junit_reports=reports)), args.format))
     raise SystemExit(1)

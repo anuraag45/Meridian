@@ -17,15 +17,13 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-
 from meridian.discovery.brain_locator import (
     ConversationArtifacts,
+    get_conversation_by_id,
     get_latest_conversation,
     list_conversations,
     load_plan_for_conversation,
-    get_conversation_by_id,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers

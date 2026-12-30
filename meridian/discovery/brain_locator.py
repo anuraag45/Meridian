@@ -226,7 +226,7 @@ def get_conversation_by_id(
 
 def load_plan_for_conversation(
     artifacts: ConversationArtifacts,
-) -> "ImplementationPlan | None":
+) -> ImplementationPlan | None:
     """
     Parse the ``implementation_plan.md`` for *artifacts* and return the
     structured :class:`~meridian.parser.plan_parser.ImplementationPlan`.

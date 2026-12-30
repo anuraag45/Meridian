@@ -127,8 +127,9 @@ def test_unexpected_handler_error_is_json_500_without_traceback(demo_port, monke
 
 
 def test_uploaded_junit_reports_are_capped():
-    from meridian.server import MeridianState
     from pathlib import Path
+
+    from meridian.server import MeridianState
 
     state = MeridianState(Path("."))
     for i in range(MAX_UPLOADED_JUNIT_PER_CONVERSATION + 5):

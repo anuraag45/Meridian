@@ -6,6 +6,7 @@ import http.client
 import json
 import re
 import shutil
+import sys
 import threading
 from pathlib import Path
 
@@ -201,7 +202,9 @@ def test_no_html_injection_sinks_in_frontend(sink):
 
 def test_docs_copy_mirrors_web_assets():
     for name in ("app.js", "styles.css"):
-        assert (ROOT / "docs" / name).read_bytes() == (WEB_DIR / name).read_bytes(), (
+        # Compare modulo line endings so a CRLF checkout (autocrlf) does not fail.
+        docs_bytes = (ROOT / "docs" / name).read_bytes().replace(b"\r\n", b"\n")
+        assert docs_bytes == (WEB_DIR / name).read_bytes().replace(b"\r\n", b"\n"), (
             f"docs/{name} is stale; regenerate with python scripts/export_static_demo.py (keep docs/vercel.json)"
         )
     docs_html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
@@ -239,7 +242,9 @@ def test_mobile_sidebar_is_not_focusable_while_closed():
 
 def test_dashboard_escapes_hostile_ids_titles_and_history(tmp_path, monkeypatch):
     brain = tmp_path / "brain"
-    conv = brain / f"c-{HOSTILE}"
+    # '<', '>' and '"' are illegal in Windows filenames; use a legal hostile id there.
+    conv_id = "c-'&onerror=alert(1)" if sys.platform == "win32" else f"c-{HOSTILE}"
+    conv = brain / conv_id
     shutil.copytree(ROOT / "examples/reviews/search", conv)
     plan = conv / "implementation_plan.md"
     plan.write_text(f"# {HOSTILE} title\n" + plan.read_text(encoding="utf-8"), encoding="utf-8")
@@ -251,6 +256,7 @@ def test_dashboard_escapes_hostile_ids_titles_and_history(tmp_path, monkeypatch)
     )
     page = dashboard(brain)
     assert HOSTILE not in page
+    assert conv_id not in page
     assert "&lt;img src=x onerror=alert(1)&gt;" in page
 
 

@@ -1,5 +1,11 @@
 # Meridian
 
+![Meridian demo: overview, Inspect contradiction, highlighted walkthrough.md:6, evidence explorer, evaluation lab](examples/screenshots/demo.gif)
+
+[![CI](https://github.com/anuraag45/Meridian/actions/workflows/test.yml/badge.svg)](https://github.com/anuraag45/Meridian/actions/workflows/test.yml)
+![Tests: 529 Python + 13 JS](https://img.shields.io/badge/tests-529%20python%20%2B%2013%20js-brightgreen)
+![Python 3.10 | 3.11](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)
+
 **Meridian checks whether an AI coding agent's completion claims are supported by its own artifacts and evidence.**
 
 Coding agents write confident walkthroughs. Sometimes they claim *"all tasks are complete"* while leaving checklist items unchecked, paraphrasing away planned requirements, or quietly skipping the test suite. Meridian cross-checks `implementation_plan.md`, `task.md`, and `walkthrough.md` to catch contradictions, missing requirements, unverified claims, and suspicious test transcripts—before a human approves or pushes the change.

@@ -24,6 +24,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from meridian import __version__
 from meridian.discovery.brain_locator import (
     ConversationArtifacts,
     get_conversation_by_id,
@@ -371,6 +372,7 @@ def main(args_list: list[str] | None = None) -> int:
         effective = ["menu"]
 
     parser = argparse.ArgumentParser(description="Meridian: AI Code-Review and Governance System")
+    parser.add_argument("--version", action="version", version=f"meridian {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # "review" subcommand — review a specific or latest conversation.

@@ -882,3 +882,12 @@ class TestCliNonInteractiveAndNoLoop:
         assert exit_code == 0
 
 
+
+
+def test_version_flag_prints_package_version(capsys):
+    from meridian import __version__
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == f"meridian {__version__}"

@@ -21,6 +21,11 @@ dev = [
     "mypy",
     "pyyaml",
 ]
+# Only needed by scripts/make_demo_gif.py; never a runtime dependency.
+gif = [
+    "playwright",
+    "Pillow",
+]
 
 [project.scripts]
 meridian = "meridian.cli:main"

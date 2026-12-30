@@ -35,7 +35,6 @@ version = { attr = "meridian.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["meridian*"]
-exclude = ["meridian.test_*"]
 
 [tool.setuptools.package-data]
 meridian = ["web/*", "demo/**/*"]

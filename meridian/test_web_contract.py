@@ -162,9 +162,7 @@ def test_history_settings_and_benchmark_contract(port):
 
 
 def test_junit_upload_as_the_browser_sends_it(port):
-    """Mirror the exact fetch() in app.js: JSON body, Content-Type header, same-origin Origin header."""
-    assert 'headers: { "Content-Type": "application/json" }' in APP_JS
-    assert "filename: file.name, xml" in APP_JS
+    """Server side of the browser upload (body shape and headers are asserted in tests/js/dashboard.test.js)."""
     body = json.dumps({"filename": "r.xml", "xml": '<testsuite><testcase classname="a" name="t"/></testsuite>'})
     status, resp = call(port, "POST", "/api/review/export-hidden-failure/junit", body,
                         {"Content-Type": "application/json"})
@@ -192,10 +190,6 @@ def test_benchmark_run_post_matches_frontend_expectations(port):
     assert "live_run" in bench["runs"]
 
 
-def test_api_helper_surfaces_server_error_field():
-    assert "throw new Error(data.error || `HTTP ${res.status}`)" in APP_JS
-
-
 @pytest.mark.parametrize("sink", [
     r"\.innerHTML", r"\.outerHTML", r"insertAdjacentHTML", r"document\.write", r"\beval\(", r"new Function",
     r"createContextualFragment", r"javascript:",
@@ -203,12 +197,6 @@ def test_api_helper_surfaces_server_error_field():
 def test_no_html_injection_sinks_in_frontend(sink):
     for path in (WEB_DIR / "app.js", ROOT / "docs" / "app.js"):
         assert not re.search(sink, path.read_text(encoding="utf-8")), path
-
-
-def test_el_helper_only_writes_text_nodes():
-    helper = APP_JS[APP_JS.index("function el("):APP_JS.index("function showToast")]
-    assert "textContent" in helper and "createTextNode" in helper
-    assert "innerHTML" not in helper
 
 
 def test_docs_copy_mirrors_web_assets():
@@ -237,24 +225,6 @@ def test_html_shell_accessibility_basics():
     assert 'aria-expanded="false"' in html and 'id="menu-toggle"' in html
     assert 'role="status"' in html and 'aria-live="polite"' in html
     assert "<main" in html and "<h1" in html
-
-
-def test_keyboard_and_focus_handling_in_frontend():
-    """Source-text guard (no JS runtime in CI): flags removal of the handlers, does not exercise them."""
-    # Shortcuts must not hijack browser chords such as Ctrl+1 / Ctrl+T.
-    assert "e.ctrlKey || e.metaKey || e.altKey" in APP_JS
-    # Clickable table rows are reachable and operable by keyboard.
-    assert 'tabindex: "0"' in APP_JS and 'e.key === "Enter"' in APP_JS
-    # Typing in the requirement filter keeps focus after the view re-renders.
-    assert "again.focus()" in APP_JS
-
-
-def test_history_is_reset_when_the_conversation_changes():
-    """Source-text guard: selection state is committed only after the fetches succeed."""
-    body = APP_JS[APP_JS.index("async function selectConversation"):APP_JS.index("function switchView")]
-    assert "state.historyData = history" in body
-    assert body.index("state.activeCid = cid") > body.index("await api(")
-    assert 'role: "button"' not in APP_JS
 
 
 def test_mobile_sidebar_is_not_focusable_while_closed():

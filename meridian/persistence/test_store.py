@@ -10,6 +10,7 @@ All tests run against a temp SQLite database path (never touching the real
 from __future__ import annotations
 
 import sqlite3
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -322,7 +323,9 @@ class TestStoreRegressions:
         assert len(get_history(db_path=db)) == 1
 
     def test_history_readable_when_path_has_uri_special_characters(self, tmp_path):
-        db = tmp_path / "a#b?c%20d" / "h.db"
+        # '?' is illegal in Windows filenames; '#' and '%' are legal everywhere.
+        name = "a#b%20d" if sys.platform == "win32" else "a#b?c%20d"
+        db = tmp_path / name / "h.db"
         save_review("c", self._verdict(), [], db_path=db)
         assert len(get_history(db_path=db)) == 1
 
@@ -330,7 +333,11 @@ class TestStoreRegressions:
         db = tmp_path / "h.db"
         secret = "AIza" + "x" * 30
         save_review("c", self._verdict(reference=f"file.py?key={secret}"), [], db_path=db)
-        raw = sqlite3.connect(db).execute("SELECT issues FROM reviews").fetchone()[0]
+        conn = sqlite3.connect(db)
+        try:
+            raw = conn.execute("SELECT issues FROM reviews").fetchone()[0]
+        finally:
+            conn.close()
         assert secret not in raw
 
     def test_compare_tolerates_non_string_reference_in_stored_issue(self, tmp_path):

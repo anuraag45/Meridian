@@ -19,6 +19,7 @@ dev = [
     "pytest",
     "ruff",
     "mypy",
+    "pyyaml",
 ]
 
 [project.scripts]

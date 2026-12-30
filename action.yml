@@ -1,0 +1,81 @@
+name: Meridian review
+description: Cross-check an AI agent's plan, checklist and walkthrough artifacts and report the verdict. Never claims execution was verified.
+author: Meridian
+branding:
+  icon: search
+  color: blue
+
+inputs:
+  path:
+    description: Directory containing implementation_plan.md, task.md and walkthrough.md. Empty means auto-discover.
+    required: false
+    default: ""
+  junit:
+    description: Optional space-separated JUnit XML paths to import (treated as unauthenticated evidence). Offline mode only.
+    required: false
+    default: ""
+  gemini-api-key:
+    description: Optional Gemini API key (pass a repository secret). When empty, the deterministic offline inspection runs and no network model call is made.
+    required: false
+    default: ""
+  comment:
+    description: Post or update one sticky pull request comment ("true" or "false").
+    required: false
+    default: "true"
+  fail-on:
+    description: Fail the job at this threshold. One of none, minor, moderate, critical, not-approved. Offline inspection never approves, so not-approved always fails in offline mode.
+    required: false
+    default: none
+
+outputs:
+  verdict:
+    description: Verdict token such as REVIEW_REQUIRED or APPROVED.
+    value: ${{ steps.review.outputs.verdict }}
+  exit-code:
+    description: Exit code of the Meridian tool. Offline inspection exits 1 on purpose because it never approves a change; 2 means the tool itself failed.
+    value: ${{ steps.review.outputs.exit-code }}
+  report-path:
+    description: Path of the markdown report written on the runner.
+    value: ${{ steps.review.outputs.report-path }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install Meridian
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        python -m venv "$RUNNER_TEMP/meridian-venv"
+        "$RUNNER_TEMP/meridian-venv/bin/python" -m pip install --quiet "$ACTION_PATH"
+
+    - name: Run Meridian
+      id: review
+      shell: bash
+      env:
+        MERIDIAN_PATH: ${{ inputs.path }}
+        MERIDIAN_JUNIT: ${{ inputs.junit }}
+        MERIDIAN_FAIL_ON: ${{ inputs.fail-on }}
+        GEMINI_API_KEY: ${{ inputs.gemini-api-key }}
+      run: |
+        "$RUNNER_TEMP/meridian-venv/bin/python" -m meridian.action run
+
+    - name: Post sticky PR comment
+      if: ${{ always() && inputs.comment == 'true' && github.event_name == 'pull_request' && steps.review.outputs.report-path != '' }}
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        MERIDIAN_COMMENT_FILE: ${{ steps.review.outputs.report-path }}
+      run: |
+        "$RUNNER_TEMP/meridian-venv/bin/python" -m meridian.action comment
+
+    - name: Apply fail-on threshold
+      if: ${{ steps.review.outputs.should-fail == 'true' }}
+      shell: bash
+      run: |
+        echo "::error::Meridian verdict did not satisfy the fail-on threshold. See the step summary."
+        exit 1

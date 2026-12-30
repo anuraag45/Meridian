@@ -86,6 +86,51 @@ python -m meridian.cli history --conversation-id export-hidden-failure --limit 1
 python -m meridian.cli history --conversation-id export-hidden-failure --compare
 ```
 
+### Docker
+
+```sh
+docker build -t meridian .
+docker run --rm -p 127.0.0.1:8765:8765 meridian
+```
+
+Then open `http://127.0.0.1:8765`. The image runs `meridian serve --demo` as a non-root user. Inside a container the server must bind all interfaces so the published port is reachable, so the Dockerfile passes `--host 0.0.0.0`. Source and CLI users keep the default loopback bind. Always publish the port on `127.0.0.1` as shown, because the dashboard has no authentication. Requests still need a `localhost`, `127.0.0.1` or `[::1]` Host header, and the settings API reports `bind_localhost_only: false` when the bind address is not loopback. The Dockerfile has been linted but not yet built in CI.
+
+### GitHub Action
+
+Run Meridian on the agent artifacts in a pull request and get one sticky comment (updated on every push) plus a job summary:
+
+```yaml
+name: Meridian review
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  meridian:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anuraag45/Meridian@main   # pin a tag or SHA in real use
+        with:
+          path: docs/agent-run            # folder with implementation_plan.md, task.md, walkthrough.md
+          # gemini-api-key: ${{ secrets.GEMINI_API_KEY }}   # optional
+          fail-on: none
+```
+
+| Input | Default | Meaning |
+|---|---|---|
+| `path` | auto-discover | Folder holding the three artifacts |
+| `junit` | none | Space-separated JUnit XML paths (offline mode; imported as unauthenticated evidence) |
+| `gemini-api-key` | none | Optional secret. Empty runs the deterministic offline inspection with no network call |
+| `comment` | `true` | Post or update the sticky PR comment |
+| `fail-on` | `none` | `none`, `minor`, `moderate`, `critical` (highest issue severity) or `not-approved` |
+
+Outputs: `verdict`, `exit-code`, `report-path`. The offline inspection exits `1` on purpose because it never approves a change, so the action does not fail on that exit code alone. It fails only when `fail-on` is met or the tool itself fails (exit `2`). Every report states `execution_verified: false`: text and imported files never prove a test ran.
+
+Notes: pass the key only through the `gemini-api-key` input from a repository secret. Pull requests from forks get a read-only token, so the comment step skips with a notice and the report stays in the job summary. This repository uses the action in `.github/workflows/meridian-review.yml`.
+
 Exit codes for `review`: **0** approved, **1** changes requested / rejected / missing conversation, **2** tool or provider failure (deterministic findings are still emitted).
 
 ---

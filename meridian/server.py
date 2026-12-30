@@ -163,9 +163,10 @@ def _demo_seed_history() -> list[dict]:
 class MeridianState:
     """Thread-safe shared application state for the local web server."""
 
-    def __init__(self, base_dir: Path, *, demo: bool = False):
+    def __init__(self, base_dir: Path, *, demo: bool = False, host: str = "127.0.0.1"):
         self.base_dir = base_dir.resolve()
         self.demo = demo
+        self.host = host
         self.lock = threading.Lock()
         self.uploaded_junit: dict[str, list] = {}
         self.last_benchmark: dict | None = None
@@ -395,7 +396,7 @@ class MeridianState:
             "python_version": sys.version,
             "prompt_version": PROMPT_VERSION,
             "security": {
-                "bind_localhost_only": True,
+                "bind_localhost_only": self.host in _LOCAL_HOSTS,
                 "command_execution_disabled": True,
                 "xml_dtd_entity_blocked": True,
                 "test_db_isolation_guard": True,
@@ -580,7 +581,7 @@ def create_server(
     port: int = 8765,
 ) -> ThreadingHTTPServer:
     target_dir = DEMO_DIR if demo else (base_dir or Path.home() / ".gemini" / "antigravity" / "brain")
-    state = MeridianState(target_dir, demo=demo)
+    state = MeridianState(target_dir, demo=demo, host=host)
     return ThreadingHTTPServer((host, port), make_handler(state))
 
 

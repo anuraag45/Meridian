@@ -46,6 +46,7 @@ _SECRET_PATTERNS = (
     re.compile(r"(?i)\b(api[_-]?key|token|secret|password)(\s*[:=]\s*)[^\s'\"]{6,}"),
 )
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_MENTION_RE = re.compile(r"@(?=[A-Za-z0-9_])")
 _SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "venv", "__pycache__"})
 
 
@@ -67,6 +68,11 @@ def redact(text: str, env: dict[str, str] | None = None) -> str:
         else:
             text = pattern.sub("[REDACTED]", text)
     return text
+
+
+def neutralize_mentions(text: str) -> str:
+    """Put a zero-width space after every @ that starts a handle so GitHub does not notify anyone."""
+    return _MENTION_RE.sub("@\u200b", text)
 
 
 def normalize_verdict(raw: object) -> str:
@@ -121,14 +127,26 @@ def build_comment(data: dict, full_markdown: str = "", env: dict[str, str] | Non
         f"> {data.get('limitations') or 'Text cannot verify execution or implementation.'} "
         "A text review never proves the tests were run."
     )
-    return truncate(redact("\n".join(lines), env))
+    return truncate(neutralize_mentions(redact("\n".join(lines), env)))
+
+
+def resolve_in_workspace(raw: str, workspace: Path) -> Path:
+    """Resolve *raw* against *workspace* and reject anything that escapes it (absolute, ``..``, symlinks)."""
+    root = workspace.resolve()
+    candidate = (root / raw).resolve()
+    if candidate != root and root not in candidate.parents:
+        raise ValueError(f"path escapes the workspace: {raw}")
+    return candidate
 
 
 def discover(path: str, root: Path | None = None) -> Path:
-    """Return the artifact directory: *path* if given, else the first folder holding a plan file."""
-    base = root or Path.cwd()
+    """Return the artifact directory: *path* if given, else the first folder holding a plan file.
+
+    *path* must stay inside *root* (the workspace, default the current directory).
+    """
+    base = (root or Path.cwd()).resolve()
     if path.strip():
-        candidate = (base / path).resolve()
+        candidate = resolve_in_workspace(path, base)
         if not candidate.is_dir():
             raise FileNotFoundError(f"path is not a directory: {path}")
         return candidate
@@ -196,12 +214,13 @@ def cmd_run(env: dict[str, str] | None = None) -> int:
         print(f"::error::fail-on must be one of {', '.join(FAIL_ON_CHOICES)}", file=sys.stderr)
         return 2
     out_dir = Path(env.get("MERIDIAN_OUT_DIR") or env.get("RUNNER_TEMP") or ".").resolve()
+    workspace = Path(env.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
     try:
-        folder = discover(env.get("MERIDIAN_PATH", ""))
-    except FileNotFoundError as exc:
+        folder = discover(env.get("MERIDIAN_PATH", ""), workspace)
+        junit = [resolve_in_workspace(p, workspace) for p in env.get("MERIDIAN_JUNIT", "").split() if p]
+    except (FileNotFoundError, ValueError) as exc:
         print(f"::error::{redact(str(exc), env)}", file=sys.stderr)
         return 2
-    junit = [Path(p) for p in env.get("MERIDIAN_JUNIT", "").split() if p]
     use_llm = bool(env.get("GEMINI_API_KEY", "").strip())
     try:
         data, full_md, tool_exit = _llm_review(folder, env) if use_llm else _offline_review(folder, junit)
@@ -266,7 +285,7 @@ def cmd_comment(env: dict[str, str] | None = None, api=_api) -> int:
     if number is None:
         print("::notice::Skipping PR comment: not a same-repository pull request (fork PRs have a read-only token).")
         return 0
-    body = truncate(redact(body, env))
+    body = truncate(neutralize_mentions(redact(body, env)))
     base = f"{api_url}/repos/{repo}/issues"
     try:
         existing = None

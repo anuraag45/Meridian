@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import re
+import shutil
 import urllib.error
 from pathlib import Path
 
@@ -107,6 +109,7 @@ def test_run_offline_without_key_keeps_execution_unverified(tmp_path, monkeypatc
     gh_out = tmp_path / "gh_output"
     summary = tmp_path / "summary.md"
     env = {
+        "GITHUB_WORKSPACE": str(ROOT),
         "MERIDIAN_PATH": str(DEMO),
         "MERIDIAN_FAIL_ON": "critical",
         "MERIDIAN_OUT_DIR": str(out),
@@ -127,7 +130,49 @@ def test_run_offline_without_key_keeps_execution_unverified(tmp_path, monkeypatc
 
 def test_run_rejects_bad_fail_on_and_missing_path(tmp_path):
     assert action.cmd_run({"MERIDIAN_FAIL_ON": "bogus"}) == 2
-    assert action.cmd_run({"MERIDIAN_PATH": str(tmp_path / "nope"), "MERIDIAN_OUT_DIR": str(tmp_path)}) == 2
+    env = {"GITHUB_WORKSPACE": str(tmp_path), "MERIDIAN_OUT_DIR": str(tmp_path)}
+    assert action.cmd_run({**env, "MERIDIAN_PATH": "nope"}) == 2
+
+
+def test_path_and_junit_are_confined_to_workspace(tmp_path, capsys):
+    ws = tmp_path / "ws"
+    shutil.copytree(DEMO, ws / "art")
+    outside = tmp_path / "outside"
+    shutil.copytree(DEMO, outside)
+    (outside / "r.xml").write_text("<testsuite/>")
+    base = {"GITHUB_WORKSPACE": str(ws), "MERIDIAN_OUT_DIR": str(tmp_path)}
+    for bad in ("../outside", str(outside), "art/../../outside"):
+        assert action.cmd_run({**base, "MERIDIAN_PATH": bad}) == 2
+        assert "escapes the workspace" in capsys.readouterr().err
+    for bad in ("../outside/r.xml", str(outside / "r.xml")):
+        assert action.cmd_run({**base, "MERIDIAN_PATH": "art", "MERIDIAN_JUNIT": bad}) == 2
+        assert "escapes the workspace" in capsys.readouterr().err
+    assert action.cmd_run({**base, "MERIDIAN_PATH": "art"}) == 0
+
+
+def test_symlink_escaping_workspace_is_rejected(tmp_path):
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    try:
+        (ws / "link").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(ValueError):
+        action.discover("link", ws)
+
+
+def test_mentions_in_artifact_text_are_neutralized():
+    data = _data(
+        summary="ping @octocat and @org/team",
+        issues=[{"severity": "critical", "text": "cc @someone", "source": "task.md", "reference": "t"}],
+    )
+    body = action.build_comment(data, "full @report mention")
+    assert "@\u200boctocat" in body and "@\u200borg/team" in body and "@\u200bsomeone" in body
+    assert "@\u200breport" in body
+    assert not re.search(r"@(?=\w)", body)
+    assert action.neutralize_mentions(action.neutralize_mentions("@a")) == "@\u200ba"
 
 
 def _comment_env(tmp_path, event):

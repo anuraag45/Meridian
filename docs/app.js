@@ -756,6 +756,9 @@
   function renderLab(root) {
     const b = state.benchmarks;
     if (!b || !b.runs) return root.appendChild(el("div", { class: "state-box", text: "No benchmark artifacts found." }));
+    if (b.message || !Object.keys(b.runs).length) {
+      return root.appendChild(el("div", { class: "state-box", text: b.message || "No benchmark artifacts found." }));
+    }
 
     const runBtn = el("button", {
       class: "btn btn-primary",

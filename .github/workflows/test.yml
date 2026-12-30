@@ -49,25 +49,7 @@ jobs:
       - run: python -m pip install build
       - run: python -m build
       - name: Check wheel contents
-        run: |
-          python - <<'PY'
-          import glob
-          import zipfile
-
-          names = zipfile.ZipFile(glob.glob("dist/*.whl")[0]).namelist()
-          required = [
-              "meridian/web/index.html",
-              "meridian/web/app.js",
-              "meridian/web/styles.css",
-              "meridian/demo/export-hidden-failure/walkthrough.md",
-              "meridian/demo/payment-retry-success/junit-payments.xml",
-          ]
-          missing = [n for n in required if n not in names]
-          tests = [n for n in names if n.rsplit("/", 1)[-1].startswith("test_") or n.endswith("/conftest.py")]
-          assert not missing, f"wheel is missing {missing}"
-          assert not tests, f"wheel contains test files {tests}"
-          print(f"wheel ok: {len(names)} files")
-          PY
+        run: python scripts/check_wheel.py
       - name: Install the wheel into a clean virtualenv
         run: |
           python -m venv "$RUNNER_TEMP/clean"

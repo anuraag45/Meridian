@@ -3,7 +3,7 @@
   "private": true,
   "description": "Browser-behavior tests for the Meridian dashboard (meridian/web/app.js) using jsdom.",
   "scripts": {
-    "test": "node --test tests/js/dashboard.test.js"
+    "test": "node tests/js/run.js"
   },
   "engines": {
     "node": ">=20"

@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The Evaluation Lab shows the server message and hides the Run button when `benchmarks/` is absent.
+- `npm test` runs every `tests/js/*.test.js`; the release workflow re-checks the wheel contents.
+
+### Added
+
+- Dependabot updates for pinned GitHub Actions.
+
 ## [1.0.0]
 
 First packaged release. The review engine, offline inspector and dashboard predate

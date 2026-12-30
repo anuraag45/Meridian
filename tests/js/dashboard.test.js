@@ -194,3 +194,14 @@ test("JUnit upload posts JSON with filename and xml, and surfaces the server err
   assert.deepEqual(JSON.parse(post.opts.body), { filename: "r.xml", xml });
   assert.match(app.toast().textContent, /Import failed: boom from server/);
 });
+
+test("lab shows the server message and no Run button when benchmarks are unavailable", async () => {
+  const message = "Benchmarks are only available from a source checkout.";
+  const fx = loadFixtures();
+  fx.benchmarks = { manifest: null, runs: {}, challenge: null, message };
+  const app = await loadApp({ fixtures: fx });
+  await app.nav("lab");
+  assert.ok(app.content().textContent.includes(message));
+  assert.equal(app.$$("#content button").length, 0);
+  assert.equal(app.$$("#content table").length, 0);
+});

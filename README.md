@@ -127,8 +127,8 @@ jobs:
 
 | Input | Default | Meaning |
 |---|---|---|
-| `path` | auto-discover | Folder holding the three artifacts |
-| `junit` | none | Space-separated JUnit XML paths (offline mode; imported as unauthenticated evidence) |
+| `path` | auto-discover | Folder holding the three artifacts. Must be inside `GITHUB_WORKSPACE` (absolute paths, `..` and symlink escapes are rejected) |
+| `junit` | none | Space-separated JUnit XML paths, relative to and inside `GITHUB_WORKSPACE`; names cannot contain spaces (offline mode; imported as unauthenticated evidence) |
 | `gemini-api-key` | none | Optional secret. Empty runs the deterministic offline inspection with no network call |
 | `comment` | `true` | Post or update the sticky PR comment |
 | `fail-on` | `none` | `none`, `minor`, `moderate`, `critical` (highest issue severity) or `not-approved` |

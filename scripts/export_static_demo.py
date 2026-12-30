@@ -19,6 +19,8 @@ if str(ROOT) not in sys.path:
 from meridian.server import DEMO_DIR, WEB_DIR, MeridianState
 
 OUT_DIR = ROOT / "docs"
+# Hand-maintained serverless function; copied to docs/api/ (Vercel Root Directory must be docs/).
+LIVE_REVIEW_SRC = ROOT / "scripts" / "api" / "live-review.js"
 
 
 def main() -> None:
@@ -141,6 +143,8 @@ window.__MERIDIAN_STATIC__ = """ + json.dumps(bundle, ensure_ascii=False, separa
         '<p id="view-subtitle" class="page-sub">Deterministic consistency review for coding-agent artifacts.</p>',
         '<p id="view-subtitle" class="page-sub">Meridian checks whether an AI coding agent\'s completion claims are supported by its own artifacts and evidence. Precomputed sanitized demo.</p>',
     )
+    (OUT_DIR / "api").mkdir()
+    shutil.copyfile(LIVE_REVIEW_SRC, OUT_DIR / "api" / "live-review.js")
     (OUT_DIR / "index.html").write_text(index_html, encoding="utf-8")
     (OUT_DIR / ".nojekyll").write_text("", encoding="utf-8")
     if kept_vercel is not None:

@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- "Run live Gemini review" button in the hosted static demo, backed by the `docs/api/live-review.js` Vercel function (key only in `GEMINI_API_KEY`, fixed model and prompt, size and rate limits, quota fallback to the precomputed result). 31 new JS tests and a tracked-file secret scan; totals are now 537 Python and 44 JS tests.
 - Dependabot updates for pinned GitHub Actions.
 
 ## [1.0.0]
@@ -58,7 +59,7 @@ and dashboard tests.
 ### Changed
 
 - Source-text assertions in `meridian/test_web_contract.py` were replaced by behavioral JS tests.
-- README, VALIDATION and standards documents report the current test counts (533 Python, 13 JS).
+- README, VALIDATION and standards documents report the current test counts (533 Python, 13 JS at 1.0.0).
 
 ### Fixed
 

@@ -3,7 +3,7 @@
 ![Meridian demo: overview, Inspect contradiction, highlighted walkthrough.md:6, evidence explorer, evaluation lab](examples/screenshots/demo.gif)
 
 [![CI](https://github.com/anuraag45/Meridian/actions/workflows/test.yml/badge.svg)](https://github.com/anuraag45/Meridian/actions/workflows/test.yml)
-![Tests: 533 Python + 13 JS](https://img.shields.io/badge/tests-533%20python%20%2B%2013%20js-brightgreen)
+![Tests: 537 Python + 44 JS](https://img.shields.io/badge/tests-537%20python%20%2B%2044%20js-brightgreen)
 ![Python 3.10 | 3.11](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)
 
 **Meridian checks whether an AI coding agent's completion claims are supported by its own artifacts and evidence.**
@@ -42,6 +42,15 @@ Follow the exact two-minute script in [DEMO.md](DEMO.md). Open `http://127.0.0.1
 Additional views: [Traceability Matrix](examples/screenshots/traceability-desktop-light.png) · [History & Diff](examples/screenshots/history-desktop-light.png) · [Settings & Diagnostics](examples/screenshots/settings-desktop-dark.png) · [Tablet Overview](examples/screenshots/overview-tablet-dark.png).
 
 ---
+
+## Live Gemini on the hosted demo
+
+The hosted static demo can run one real Gemini review on the sanitized demo artifacts. The button "Run live Gemini review" appears in the Review Workspace only in static-demo mode. It sends the plan, task and walkthrough text to the same-origin serverless function `docs/api/live-review.js` (source: `scripts/api/live-review.js`), which calls the Gemini REST API.
+
+- **Output is labelled** `LIVE LLM OUTPUT (Gemini, not verified)` and always carries `execution_verified: false`. The precomputed deterministic result stays visible.
+- **Key handling:** the key lives only in the Vercel environment variable `GEMINI_API_KEY` (Vercel dashboard > Project > Settings > Environment Variables, then redeploy). It is never committed, logged, or sent to the browser. This repository is public, so a CI test (`tests/test_no_secrets.py`) fails if a key-shaped string is tracked.
+- **Deployment:** set the Vercel Project Root Directory to `docs/` so `docs/api/*` deploys as a function. Without the variable, or on GitHub Pages, the button is disabled with an explanation and the demo works as before.
+- **Limits:** the model and prompt are fixed server-side, request bodies are capped at 16 KiB (6 KiB per artifact), and best-effort in-memory limits apply (5 per minute and 20 per hour per IP, 200 per day overall). Limits are per warm instance and reset on cold starts. On free-tier quota exhaustion or rate limiting the UI shows "Live review quota reached, showing precomputed result".
 
 ## Architecture
 

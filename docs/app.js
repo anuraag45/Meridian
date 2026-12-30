@@ -27,6 +27,8 @@
     historyData: null,
     settings: null,
     selectSeq: 0,
+    liveAvailable: null, // null = not probed yet, true/false after GET /api/live-review
+    live: {}, // per conversation: { phase, result, message }
   };
 
   // Safe DOM builder: strictly uses textContent for all string children.
@@ -376,6 +378,122 @@
     }
   }
 
+  // ---- Live Gemini review (hosted static demo only; same-origin serverless function) ----
+  const LIVE_URL = "/api/live-review";
+  const LIVE_FIELD_CHARS = 2000; // well under the function's 6 KiB-per-field byte cap
+
+  async function probeLive() {
+    if (state.liveAvailable !== null) return;
+    state.liveAvailable = false;
+    try {
+      const res = await fetch(LIVE_URL);
+      const data = await res.json().catch(() => ({}));
+      state.liveAvailable = Boolean(res.ok && data && data.available === true);
+    } catch (_) {
+      state.liveAvailable = false;
+    }
+  }
+
+  function liveArtifactText(r, name) {
+    const a = r.artifacts && r.artifacts[name];
+    return a && a.present && typeof a.content === "string" ? a.content.slice(0, LIVE_FIELD_CHARS) : "";
+  }
+
+  async function runLiveReview(cid, repaint) {
+    const r = state.review;
+    if (!r || r.conversation_id !== cid) return;
+    state.live[cid] = { phase: "loading" };
+    repaint();
+    let next;
+    try {
+      const res = await fetch(LIVE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conversation_id: cid,
+          plan: liveArtifactText(r, "implementation_plan.md"),
+          task: liveArtifactText(r, "task.md"),
+          walkthrough: liveArtifactText(r, "walkthrough.md"),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data && (data.quota_exhausted || data.rate_limited)) next = { phase: "quota" };
+      else if (data && data.available === false) next = { phase: "unavailable" };
+      else if (res.ok && data && typeof data.status === "string" && Array.isArray(data.issues)) next = { phase: "done", result: data };
+      else next = { phase: "error" };
+    } catch (_) {
+      next = { phase: "error" };
+    }
+    state.live[cid] = next;
+    repaint();
+  }
+
+  function renderLivePanel(cid) {
+    const box = el("div", { class: "live-panel section", id: "live-review" });
+    const paint = () => {
+      if (!box.isConnected) return;
+      const st = state.live[cid] || { phase: "idle" };
+      const busy = st.phase === "loading";
+      const btn = el("button", {
+        class: "btn btn-sm btn-primary",
+        id: "live-review-btn",
+        type: "button",
+        text: busy ? "Running live review…" : "Run live Gemini review",
+        "aria-busy": busy ? "true" : "false",
+        disabled: busy || !state.liveAvailable,
+        onclick: () => runLiveReview(cid, paint),
+      });
+      const status = el("div", { class: "live-status", role: "status", "aria-live": "polite" });
+      if (!state.liveAvailable) status.textContent = "Live review is not available on this host. The precomputed result above is shown.";
+      else if (busy) status.textContent = "Contacting Gemini…";
+      else if (st.phase === "quota") status.textContent = "Live review quota reached, showing precomputed result";
+      else if (st.phase === "unavailable") status.textContent = "Live review is not configured on this deployment. Showing precomputed result.";
+      else if (st.phase === "error") status.textContent = "Live review failed. Showing precomputed result.";
+      else if (st.phase === "done") status.textContent = "Live review complete.";
+      const parts = [
+        el("div", { class: "section-head" },
+          el("h2", { class: "section-title", text: "Live Gemini review" }),
+          btn
+        ),
+        status,
+      ];
+      if (st.phase === "done" && st.result) {
+        const d = st.result;
+        parts.push(
+          el("div", { class: "live-result" },
+            el("div", { class: "verdict-head" },
+              el("span", { class: "pill pill-moderate", text: "LIVE LLM OUTPUT (Gemini, not verified)" }),
+              sevPill(d.overall_severity),
+              el("span", { class: "pill pill-neutral", text: String(d.status || "").replace(/_/g, " ") }),
+              el("span", { class: "pill pill-neutral", text: "execution_verified: false" }),
+              d.model ? el("span", { class: "mono", style: "color:var(--ink-soft)", text: String(d.model) }) : null
+            ),
+            el("p", { class: "verdict-summary", text: String(d.summary || "") }),
+            el("div", { class: "finding-list" },
+              d.issues.map((iss) =>
+                el("div", { class: "finding-item" },
+                  el("div", { class: "finding-main" },
+                    sevPill(iss.severity),
+                    el("span", { class: "finding-text", text: String(iss.text || "") }),
+                    el("span", { class: "mono", style: "color:var(--ink-soft)", text: String(iss.reference || "") })
+                  ),
+                  iss.action ? el("div", { class: "finding-body" }, el("strong", { text: "Recommended action: " }), String(iss.action)) : null
+                )
+              )
+            )
+          )
+        );
+      }
+      box.replaceChildren(...parts);
+    };
+    // Paint once attached (box.isConnected is false until the caller appends it).
+    queueMicrotask(async () => {
+      await probeLive();
+      paint();
+    });
+    return box;
+  }
+
   function renderWorkspace(root) {
     const r = state.review;
     if (!r) return root.appendChild(el("div", { class: "state-box", text: "Select a conversation." }));
@@ -409,6 +527,8 @@
           : null
       )
     );
+
+    if (state.overview && state.overview.mode === "static_demo") root.appendChild(renderLivePanel(r.conversation_id));
 
     // Findings grouped by severity
     const levels = ["critical", "moderate", "minor"];

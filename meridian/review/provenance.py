@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import math
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -93,15 +94,27 @@ def provenance_for_user_transcript(name: str, raw: bytes, commit_sha: str = "") 
     )
 
 
+def _seconds(value: str | None) -> float:
+    """Parse a JUnit duration; nan, infinity, negatives and junk count as 0 (they break JSON consumers)."""
+    try:
+        number = float(value or 0)
+    except ValueError:
+        return 0.0
+    return number if math.isfinite(number) and number > 0 else 0.0
+
+
 def parse_junit_xml(raw: bytes, *, source_name: str = "junit.xml", commit_sha: str = "") -> JUnitImport:
     """Safely parse JUnit XML bytes into an unauthenticated :class:`JUnitImport`."""
     if len(raw) > MAX_REPORT_BYTES:
         raise ValueError(f"JUnit XML exceeds {MAX_REPORT_BYTES} bytes limit.")
-    if _FORBIDDEN_XML_RE.search(raw):
+    # Dropping NUL bytes exposes declarations hidden in UTF-16/UTF-32 encoded documents.
+    if _FORBIDDEN_XML_RE.search(raw) or _FORBIDDEN_XML_RE.search(raw.replace(b"\x00", b"")):
         raise ValueError("Rejected XML containing DOCTYPE or ENTITY declaration.")
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as exc:
+        raise ValueError(f"Malformed JUnit XML: {exc}") from exc
+    except (LookupError, UnicodeError) as exc:  # unknown or invalid declared encoding
         raise ValueError(f"Malformed JUnit XML: {exc}") from exc
 
     tag = root.tag.split("}")[-1].lower()
@@ -127,10 +140,7 @@ def parse_junit_xml(raw: bytes, *, source_name: str = "junit.xml", commit_sha: s
         if case_els:
             for tc in case_els:
                 tests += 1
-                try:
-                    total_time += float(tc.attrib.get("time", "0") or 0)
-                except ValueError:
-                    pass
+                total_time += _seconds(tc.attrib.get("time"))
                 child_tags = {ch.tag.split("}")[-1].lower() for ch in tc}
                 cname = f"{tc.attrib.get('classname', '')}.{tc.attrib.get('name', 'unnamed')}".strip(".")
                 if "failure" in child_tags:
@@ -155,11 +165,9 @@ def parse_junit_xml(raw: bytes, *, source_name: str = "junit.xml", commit_sha: s
                     errors += val
                 else:
                     skipped += val
-            try:
-                total_time += float(suite.attrib.get("time", "0") or 0)
-            except ValueError:
-                pass
+            total_time += _seconds(suite.attrib.get("time"))
 
+    total_time = total_time if math.isfinite(total_time) else 0.0
     sha = hashlib.sha256(raw).hexdigest()
     passed = max(0, tests - failures - errors - skipped)
     prov = ProvenanceRecord(

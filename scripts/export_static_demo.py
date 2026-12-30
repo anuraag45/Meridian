@@ -22,6 +22,9 @@ OUT_DIR = ROOT / "docs"
 
 
 def main() -> None:
+    # vercel.json is hand-maintained deployment config; keep it across the rebuild.
+    vercel_config = OUT_DIR / "vercel.json"
+    kept_vercel = vercel_config.read_bytes() if vercel_config.is_file() else None
     if OUT_DIR.exists():
         shutil.rmtree(OUT_DIR)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -140,6 +143,8 @@ window.__MERIDIAN_STATIC__ = """ + json.dumps(bundle, ensure_ascii=False, separa
     )
     (OUT_DIR / "index.html").write_text(index_html, encoding="utf-8")
     (OUT_DIR / ".nojekyll").write_text("", encoding="utf-8")
+    if kept_vercel is not None:
+        (OUT_DIR / "vercel.json").write_bytes(kept_vercel)
 
     print(f"Exported sanitized static demo to {OUT_DIR} ({len(reviews)} conversations)")
 

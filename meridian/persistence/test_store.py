@@ -304,3 +304,44 @@ class TestPersistenceStore:
 
         captured = capsys.readouterr()
         assert "Warning: skipping corrupted history record id=2" in captured.err
+
+
+class TestStoreRegressions:
+    def _verdict(self, **issue_kw):
+        return Verdict(
+            status="changes_requested",
+            summary="s",
+            issues=[ScoredIssue(text="t", severity="minor", **issue_kw)],
+            overall_severity="minor",
+        )
+
+    def test_invalid_retention_env_does_not_discard_saved_review(self, tmp_path, monkeypatch):
+        db = tmp_path / "h.db"
+        monkeypatch.setenv("MERIDIAN_KEEP", "ten")
+        save_review("c", self._verdict(), [], db_path=db)
+        assert len(get_history(db_path=db)) == 1
+
+    def test_history_readable_when_path_has_uri_special_characters(self, tmp_path):
+        db = tmp_path / "a#b?c%20d" / "h.db"
+        save_review("c", self._verdict(), [], db_path=db)
+        assert len(get_history(db_path=db)) == 1
+
+    def test_issue_reference_is_redacted_before_persistence(self, tmp_path):
+        db = tmp_path / "h.db"
+        secret = "AIza" + "x" * 30
+        save_review("c", self._verdict(reference=f"file.py?key={secret}"), [], db_path=db)
+        raw = sqlite3.connect(db).execute("SELECT issues FROM reviews").fetchone()[0]
+        assert secret not in raw
+
+    def test_compare_tolerates_non_string_reference_in_stored_issue(self, tmp_path):
+        from meridian.persistence.store import compare
+
+        db = tmp_path / "h.db"
+        save_review("c", self._verdict(), [], db_path=db)
+        conn = sqlite3.connect(db)
+        conn.execute("UPDATE reviews SET issues = '[{\"text\": \"t\", \"reference\": 5}, {\"text\": \"u\", \"reference\": null}]'")
+        conn.commit()
+        conn.close()
+        save_review("c", self._verdict(), [], db_path=db)
+        new, old = get_history(db_path=db)
+        assert set(compare(new, old)) == {"new", "resolved", "recurring"}

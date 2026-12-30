@@ -129,7 +129,7 @@ Streaming bounded reads (`64 KiB` chunks capped at `512 KiB/file`) cut p95 peak 
     The frontend builds every DOM node via a helper (`el()`) that strictly uses `textContent` / `createTextNode`—never `innerHTML`—for all artifact content, findings, excerpts, and summaries, backed by a strict `Content-Security-Policy` header (`default-src 'self'; script-src 'self'`).
 
 15. **How do you protect a local web server from DNS rebinding or CSRF?**
-    It binds exclusively to `127.0.0.1` and validates the HTTP `Host` header against `{"127.0.0.1", "localhost", "::1"}`, rejecting any unexpected host with `403 Forbidden`.
+    It binds exclusively to `127.0.0.1` and validates the HTTP `Host` header against `{"127.0.0.1", "localhost", "::1"}`, rejecting any unexpected host with `403 Forbidden`. Requests that carry an `Origin` header must also name a loopback origin that matches `Host`, otherwise they get `403` (CSRF defense). Methods other than GET and POST return `405`, and unknown asset paths with a file extension return `404` JSON instead of the SPA page.
 
 16. **How did you validate the `meridian.persistence.store.redact()` improvements?**
     Phase 1's regex missed JSON quoted keys (`"api_key": "value"`) because of the quote between key and colon, as well as AWS (`AKIA...`), Slack (`xoxb-...`), and JWT tokens. I added dedicated JSON/YAML quoted-key rules plus common token-prefix matchers and regression tests for every format.
@@ -141,7 +141,7 @@ Streaming bounded reads (`64 KiB` chunks capped at `512 KiB/file`) cut p95 peak 
     Add a GitHub App / webhook receiver that fetches signed check-run results and artifact digests directly from the GitHub API for the exact pushed commit SHA, creating true `authenticated_ci` provenance records tied to immutable commit hashes and workflow run IDs.
 
 19. **What happens if a provider returns malformed JSON or times out?**
-    `review()` retries once (max 2 attempts, 30s transport timeout), validates strict Pydantic JSON schema and citation membership, emits actionable recovery guidance (offline command, env var setup), exits `2`, and still prints the deterministic findings so reviewers aren't left blind.
+    `review()` retries once (max 2 attempts, 30s transport timeout, 2s backoff before retrying a 429/503; 400/401/403/404 fail immediately), validates strict Pydantic JSON schema and citation membership, emits actionable recovery guidance (offline command, env var setup), exits `2`, and still prints the deterministic findings so reviewers aren't left blind.
 
 20. **If you had two more weeks, what would you build next?**
     (1) Signed GitHub Actions attestation adapter for true `authenticated_ci` provenance. (2) AST/git-diff correlation to verify claimed modified files and exported symbols actually changed. (3) Opt-in live-model evaluation across Gemini, Claude, and local Qwen models on the frozen held-out split to measure model-added recall on subtle prose contradictions.

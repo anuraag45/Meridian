@@ -36,3 +36,12 @@ htmlcov/
 
 # Antigravity Local memory logs
 .agents/memory/
+
+# Local secrets and history databases
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key

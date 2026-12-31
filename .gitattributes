@@ -4,3 +4,5 @@
 hooks/* text eol=lf
 examples/reviews/**/*.md text eol=lf
 benchmarks/*.json text eol=lf
+docs/* text eol=lf
+meridian/web/* text eol=lf

@@ -379,3 +379,31 @@ def test_demo_server_api_and_security(monkeypatch):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ---------------------------------------------------------------------------
+# JUnit import hardening (audit regressions)
+# ---------------------------------------------------------------------------
+
+
+def test_junit_xml_rejects_doctype_hidden_in_utf16():
+    doc = '<!DOCTYPE a [<!ENTITY x "y">]><testsuite><testcase name="&x;"/></testsuite>'
+    for encoding in ("utf-16", "utf-16-le", "utf-16-be"):
+        with pytest.raises(ValueError, match="DOCTYPE"):
+            parse_junit_xml(doc.encode(encoding))
+
+
+def test_junit_xml_unknown_encoding_is_value_error():
+    with pytest.raises(ValueError):
+        parse_junit_xml(b"<?xml version='1.0' encoding='bogus'?><testsuite/>")
+
+
+def test_junit_xml_non_finite_or_negative_durations_serialize_as_valid_json():
+    xml = (
+        b'<testsuite><testcase name="a" time="nan"/><testcase name="b" time="1e999"/>'
+        b'<testcase name="c" time="-4"/></testsuite>'
+    )
+    rep = parse_junit_xml(xml)
+    assert rep.time_seconds == 0.0
+    json.loads(json.dumps(rep.provenance.summary, allow_nan=False))
+    assert rep.provenance.execution_verified is False

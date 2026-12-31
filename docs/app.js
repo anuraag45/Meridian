@@ -26,6 +26,7 @@
     benchmarks: null,
     historyData: null,
     settings: null,
+    selectSeq: 0,
   };
 
   // Safe DOM builder: strictly uses textContent for all string children.
@@ -51,7 +52,8 @@
     t.textContent = msg;
     t.hidden = false;
     clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => { t.hidden = true; }, 3200);
+    // Errors stay up longer so they can be read.
+    showToast._timer = setTimeout(() => { t.hidden = true; }, /fail|error/i.test(msg) ? 8000 : 3200);
   }
 
   async function api(url, opts) {
@@ -59,6 +61,32 @@
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     return data;
+  }
+
+  // Run an async UI handler; surface failures as a visible toast instead of an unhandled rejection.
+  function guarded(fn) {
+    return async (...args) => {
+      try {
+        await fn(...args);
+      } catch (err) {
+        showToast(`Request failed: ${err.message}`);
+      }
+    };
+  }
+
+  // Make a table row operable by keyboard as well as mouse.
+  function clickableRow(handler) {
+    return {
+      class: "clickable",
+      tabindex: "0",
+      onclick: handler,
+      onkeydown: (e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          handler(e);
+        }
+      },
+    };
   }
 
   function sevPill(sev) {
@@ -110,14 +138,23 @@
   }
 
   async function selectConversation(cid, rerender = true) {
+    const seq = ++state.selectSeq;
+    const sel = document.getElementById("conv-select");
+    let review, history;
+    try {
+      review = await api(`/api/review/${encodeURIComponent(cid)}`);
+      history = state.view === "history" ? await api(`/api/history/${encodeURIComponent(cid)}`) : null;
+    } catch (err) {
+      // keep the selector in sync with the review that is still displayed
+      if (seq === state.selectSeq && sel.value !== state.activeCid) sel.value = state.activeCid;
+      throw err;
+    }
+    if (seq !== state.selectSeq) return; // a newer selection superseded this one
     state.activeCid = cid;
     state.highlightLine = null;
-    const sel = document.getElementById("conv-select");
     if (sel.value !== cid) sel.value = cid;
-    state.review = await api(`/api/review/${encodeURIComponent(cid)}`);
-    if (state.view === "history") {
-      state.historyData = await api(`/api/history/${encodeURIComponent(cid)}`);
-    }
+    state.review = review;
+    state.historyData = history;
     if (rerender) render();
   }
 
@@ -157,7 +194,7 @@
             el("button", {
               class: "btn btn-primary",
               text: "Inspect contradiction",
-              onclick: () => jumpToRef("walkthrough.md:6", hero.conversation_id),
+              onclick: guarded(() => jumpToRef("walkthrough.md:6", hero.conversation_id)),
             })
           )
         );
@@ -196,7 +233,7 @@
     const tbody = el("tbody");
     for (const c of ov.conversations) {
       tbody.appendChild(
-        el("tr", { class: "clickable", onclick: async () => { await selectConversation(c.conversation_id, false); switchView("workspace"); } },
+        el("tr", clickableRow(guarded(async () => { await selectConversation(c.conversation_id, false); switchView("workspace"); })),
           el("td", {},
             el("div", { style: "font-weight:600", text: c.title }),
             el("div", { class: "mono", style: "color:var(--ink-soft)", text: c.conversation_id }),
@@ -260,7 +297,7 @@
             el("div", { style: "font-size:12.5px;font-weight:500", text: item.text }),
             el("div", { class: "mono", style: "font-size:11.5px;color:var(--ink-soft)", text: `${item.conversation_id} · ${item.reference}` })
           ),
-          el("button", { class: "btn btn-sm nowrap", style: "flex-shrink:0", text: "Open", onclick: () => jumpToRef(item.reference, item.conversation_id) })
+          el("button", { class: "btn btn-sm nowrap", style: "flex-shrink:0", text: "Open", onclick: guarded(() => jumpToRef(item.reference, item.conversation_id)) })
         )
       );
     }
@@ -401,7 +438,7 @@
               el("div", {}, el("strong", { text: "Recommended action: " }), iss.action || "Inspect source and reconcile."),
               el("div", { class: "finding-meta" },
                 el("span", { class: "pill pill-neutral", text: `source: ${iss.source}` }),
-                parsed ? el("button", { class: "btn btn-sm", text: `Jump to ${iss.reference}`, onclick: () => jumpToRef(iss.reference) }) : null
+                parsed ? el("button", { class: "btn btn-sm", text: `Jump to ${iss.reference}`, onclick: guarded(() => jumpToRef(iss.reference)) }) : null
               )
             )
           )
@@ -417,6 +454,7 @@
       tabs.appendChild(
         el("button", {
           class: `tab-btn ${state.activeArtifact === name ? "active" : ""}`,
+          "aria-pressed": String(state.activeArtifact === name),
           text: name,
           onclick: () => { state.activeArtifact = name; state.highlightLine = null; render(); },
         })
@@ -462,6 +500,7 @@
       bar.appendChild(
         el("button", {
           class: `chip ${state.reqFilter === f ? "active" : ""}`,
+          "aria-pressed": String(state.reqFilter === f),
           text: f.charAt(0).toUpperCase() + f.slice(1),
           onclick: () => { state.reqFilter = f; render(); },
         })
@@ -470,9 +509,19 @@
     const searchInput = el("input", {
       class: "input",
       type: "search",
+      "aria-label": "Filter requirements",
       placeholder: "Filter requirements…",
       value: state.reqSearch,
-      oninput: (e) => { state.reqSearch = e.target.value; render(); },
+      oninput: (e) => {
+        state.reqSearch = e.target.value;
+        render();
+        // render() rebuilds the input; put the caret back so typing is not interrupted.
+        const again = document.querySelector("input[type=search]");
+        if (again) {
+          again.focus();
+          again.setSelectionRange(again.value.length, again.value.length);
+        }
+      },
     });
     bar.appendChild(searchInput);
 
@@ -498,9 +547,9 @@
           el("td", {}, statePill(req.status)),
           el("td", {},
             el("div", { class: "chip-group" },
-              el("button", { class: "btn btn-sm mono", text: `plan:${req.plan}`, onclick: () => jumpToRef(`implementation_plan.md:${req.plan}`) }),
-              req.task ? el("button", { class: "btn btn-sm mono", text: `task:${req.task}`, onclick: () => jumpToRef(`task.md:${req.task}`) }) : el("span", { style: "color:var(--ink-soft);font-size:12px", text: "task:—" }),
-              req.walkthrough ? el("button", { class: "btn btn-sm mono", text: `walk:${req.walkthrough}`, onclick: () => jumpToRef(`walkthrough.md:${req.walkthrough}`) }) : el("span", { style: "color:var(--ink-soft);font-size:12px", text: "walk:—" })
+              el("button", { class: "btn btn-sm mono", text: `plan:${req.plan}`, onclick: guarded(() => jumpToRef(`implementation_plan.md:${req.plan}`)) }),
+              req.task ? el("button", { class: "btn btn-sm mono", text: `task:${req.task}`, onclick: guarded(() => jumpToRef(`task.md:${req.task}`)) }) : el("span", { style: "color:var(--ink-soft);font-size:12px", text: "task:—" }),
+              req.walkthrough ? el("button", { class: "btn btn-sm mono", text: `walk:${req.walkthrough}`, onclick: guarded(() => jumpToRef(`walkthrough.md:${req.walkthrough}`)) }) : el("span", { style: "color:var(--ink-soft);font-size:12px", text: "walk:—" })
             )
           ),
           el("td", { style: "font-size:12px;color:var(--ink-muted)", text: req.recommended_action || "—" })
@@ -558,7 +607,7 @@
           ),
           el("td", {},
             ev.lines && ev.lines.length
-              ? el("button", { class: "btn btn-sm mono", text: `walkthrough.md:${ev.lines.join(",")}`, onclick: () => jumpToRef(`walkthrough.md:${ev.lines[0]}`) })
+              ? el("button", { class: "btn btn-sm mono", text: `walkthrough.md:${ev.lines.join(",")}`, onclick: guarded(() => jumpToRef(`walkthrough.md:${ev.lines[0]}`)) })
               : el("span", { style: "color:var(--ink-soft)", text: "not found" })
           )
         )
@@ -612,10 +661,14 @@
       repWrap.appendChild(el("p", { style: "color:var(--ink-muted);margin:0 0 10px", text: "No JUnit XML reports imported for this conversation yet. File import alone never proves authenticity." }));
     }
 
-    const fileInput = el("input", { type: "file", accept: ".xml,text/xml", style: "margin-top:8px" });
+    const fileInput = el("input", { type: "file", id: "junit-file", accept: ".xml,text/xml", style: "margin-top:8px" });
     fileInput.addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if (!state.activeCid) {
+        showToast("Import failed: no conversation selected");
+        return;
+      }
       try {
         const xml = await file.text();
         await api(`/api/review/${encodeURIComponent(state.activeCid)}/junit`, {
@@ -628,10 +681,11 @@
         render();
       } catch (err) {
         showToast(`Import failed: ${err.message}`);
+        e.target.value = ""; // allow retrying the same file after a failure
       }
     });
     repWrap.appendChild(el("div", { style: "margin-top:12px;padding-top:12px;border-top:1px solid var(--border-subtle)" },
-      el("label", { class: "meta-label", text: "Import JUnit XML report (DTD/ENTITY rejected safely)" }),
+      el("label", { class: "meta-label", for: "junit-file", text: "Import JUnit XML report (DTD/ENTITY rejected safely)" }),
       fileInput
     ));
 
@@ -724,16 +778,16 @@
     });
 
     const toolbar = el("div", { class: "toolbar" },
-      el("button", { class: `chip ${state.benchSplit === "heldout" ? "active" : ""}`, text: "Held-out (n=80)", onclick: () => { state.benchSplit = "heldout"; render(); } }),
-      el("button", { class: `chip ${state.benchSplit === "dev" ? "active" : ""}`, text: "Dev (n=100)", onclick: () => { state.benchSplit = "dev"; render(); } }),
+      el("button", { class: `chip ${state.benchSplit === "heldout" ? "active" : ""}`, "aria-pressed": String(state.benchSplit === "heldout"), text: "Held-out (n=80)", onclick: () => { state.benchSplit = "heldout"; render(); } }),
+      el("button", { class: `chip ${state.benchSplit === "dev" ? "active" : ""}`, "aria-pressed": String(state.benchSplit === "dev"), text: "Dev (n=100)", onclick: () => { state.benchSplit = "dev"; render(); } }),
       runBtn
     );
 
-    const modelKeys = ["f101f81", "a05588d", "phase2", ...(b.runs.live_run ? ["live_run"] : [])].filter((k) => b.runs[k]);
+    const modelKeys = ["f101f81", "a05588d", "phase2", ...(b.runs.live_run ? ["live_run"] : [])].filter((k) => b.runs[k] && b.runs[k].splits && b.runs[k].splits[state.benchSplit]);
     const compRows = modelKeys.map((k) => {
       const s = b.runs[k].splits[state.benchSplit];
       const a = s.approval, e = s.evidence, p = s.performance;
-      return el("tr", { class: `clickable ${state.benchModel === k ? "selected" : ""}`, onclick: () => { state.benchModel = k; render(); } },
+      return el("tr", { ...clickableRow(() => { state.benchModel = k; render(); }), class: `clickable ${state.benchModel === k ? "selected" : ""}`, "aria-pressed": String(state.benchModel === k) },
         el("td", { class: "mono", style: "font-weight:600", text: k }),
         el("td", { class: "mono", text: `${(a.accuracy * 100).toFixed(1)}% [${(a.accuracy_ci95[0] * 100).toFixed(0)}–${(a.accuracy_ci95[1] * 100).toFixed(0)}%]` }),
         el("td", { class: "mono", text: `${(a.false_approval_rate * 100).toFixed(1)}% (${a.fp_false_approvals}/${a.expected_blocks})` }),
@@ -887,7 +941,7 @@
       e.currentTarget.setAttribute("aria-expanded", String(open));
     });
     document.querySelectorAll(".nav-item").forEach((b) => {
-      b.addEventListener("click", async () => {
+      b.addEventListener("click", guarded(async () => {
         const v = b.dataset.view;
         if (v === "history" && !state.historyData) {
           state.historyData = await api(`/api/history/${encodeURIComponent(state.activeCid)}`);
@@ -897,17 +951,16 @@
           state.settings = await api("/api/settings");
         }
         switchView(v);
-      });
+      }));
     });
-    document.getElementById("conv-select").addEventListener("change", (e) => {
-      selectConversation(e.target.value, true);
-    });
+    document.getElementById("conv-select").addEventListener("change", guarded((e) => selectConversation(e.target.value, true)));
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         document.getElementById("sidebar").classList.remove("open");
         document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
         return;
       }
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts (Ctrl+1, Ctrl+T) alone
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
       const keys = ["overview", "workspace", "traceability", "evidence", "history", "lab", "settings"];
       const idx = Number(e.key) - 1;

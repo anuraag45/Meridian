@@ -167,3 +167,22 @@ def test_multiframework_maven_gradle_and_banner():
 
     no_stdout = classify("pytest tests/billing", "Executed pytest tests/billing successfully (no stdout saved).")
     assert no_stdout.state == "claimed"
+
+
+def test_github_ci_non_object_response_is_typed_error():
+    sha = "a" * 40
+    for body in ([], "x", None, 5):
+        with pytest.raises(GitHubCIError) as err:
+            fetch_workflow_observations("acme/repo", sha, urlopen=lambda req, timeout=10, b=body: _FakeResp(b))
+        assert err.value.kind == "invalid"
+
+
+def test_github_ci_tolerates_naive_timestamps_and_non_numeric_run_id():
+    sha = "a" * 40
+    now, payload = _run_payload(sha)
+    payload["workflow_runs"][0]["updated_at"] = "2026-12-21T11:00:00"
+    payload["workflow_runs"][0]["id"] = "not-a-number"
+    obs = fetch_workflow_observations("acme/repo", sha, now=now, urlopen=lambda req, timeout=10: _FakeResp(payload))
+    assert obs[0].age_hours == 1.0
+    assert obs[0].run_id == 0
+    assert obs[0].provenance.execution_verified is False

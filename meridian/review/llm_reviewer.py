@@ -35,6 +35,9 @@ class ProviderAPIError(Exception):
 
 
 PROMPT_VERSION = "2.0"
+# Seconds to wait before the single retry after a transient 429/503 response.
+RETRY_BACKOFF_SECONDS = 2.0
+_NON_RETRYABLE_CODES = (400, 401, 403, 404)
 
 
 @dataclasses.dataclass
@@ -892,15 +895,16 @@ def review(payload: dict, provider: ReviewProvider | None = None) -> Verdict:
             RecursionError,
         ) as exc:
             last_error = exc
-            if (
-                inspection
-                and isinstance(exc, ProviderAPIError)
-                and exc.code in (400, 401, 403, 404)
-            ):
-                raise RuntimeError(
-                    f"Provider rejected request ({exc.code}). Check credentials, model and configuration."
-                ) from None
+            if isinstance(exc, ProviderAPIError) and exc.code in _NON_RETRYABLE_CODES:
+                # Retrying cannot fix bad credentials, model names or requests.
+                if inspection:
+                    raise RuntimeError(
+                        f"Provider rejected request ({exc.code}). Check credentials, model and configuration."
+                    ) from None
+                break
             if attempt == 0:
+                if isinstance(exc, ProviderAPIError) and exc.code in (429, 503):
+                    time.sleep(RETRY_BACKOFF_SECONDS)
                 # Retry silently — the retry is intentional.
                 continue
 
@@ -932,6 +936,6 @@ def review(payload: dict, provider: ReviewProvider | None = None) -> Verdict:
         last_error_details = f"{type(last_error).__name__}: {last_error}"
 
     raise RuntimeError(
-        "The LLM did not return a valid structured verdict after two attempts. "
+        "The LLM did not return a valid structured verdict. "
         f"Last error: {last_error_details}"
     )

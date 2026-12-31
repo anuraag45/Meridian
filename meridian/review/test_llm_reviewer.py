@@ -244,7 +244,9 @@ class TestRetryBehaviour:
         mock_client = MagicMock()
         mock_client.models.generate_content.side_effect = [err, good]
 
-        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client):
+        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client), patch(
+            "meridian.review.llm_reviewer.time.sleep"
+        ):
             result = review({})
 
         assert result.status == "approved"
@@ -259,7 +261,9 @@ class TestRetryBehaviour:
         mock_client = MagicMock()
         mock_client.models.generate_content.side_effect = [err, err]
 
-        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client):
+        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client), patch(
+            "meridian.review.llm_reviewer.time.sleep"
+        ):
             with pytest.raises(RuntimeError) as exc_info:
                 review({})
 
@@ -284,7 +288,42 @@ class TestRetryBehaviour:
         assert "ClientError" in str(exc_info.value)
         assert "404" in str(exc_info.value)
         assert "no longer available" in str(exc_info.value)
+        assert mock_client.models.generate_content.call_count == 1  # not retryable
+
+    def test_rate_limit_retry_waits_before_second_call(self, env):
+        body = {"error": {"message": "slow down", "code": 429, "status": "RESOURCE_EXHAUSTED"}}
+        good = _make_api_response(_valid_verdict_json("approved", "ok", []))
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = [APIError(code=429, response_json=body), good]
+        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client), patch(
+            "meridian.review.llm_reviewer.time.sleep"
+        ) as sleep:
+            review({})
+        sleep.assert_called_once_with(2.0)
+
+    def test_unavailable_503_retries_with_backoff(self, env):
+        body = {"error": {"message": "overloaded", "code": 503, "status": "UNAVAILABLE"}}
+        err = APIError(code=503, response_json=body)
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = [err, err]
+        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client), patch(
+            "meridian.review.llm_reviewer.time.sleep"
+        ) as sleep:
+            with pytest.raises(RuntimeError, match="UNAVAILABLE"):
+                review({})
+        assert sleep.call_count == 1
         assert mock_client.models.generate_content.call_count == 2
+
+    @pytest.mark.parametrize("code", [400, 401, 403])
+    def test_auth_and_request_errors_are_not_retried(self, env, code):
+        from google.genai.errors import ClientError
+        err = ClientError(code=code, response_json={"error": {"message": "bad", "code": code, "status": "X"}})
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = [err, err]
+        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client):
+            with pytest.raises(RuntimeError):
+                review({})
+        assert mock_client.models.generate_content.call_count == 1
 
 
 # ---------------------------------------------------------------------------

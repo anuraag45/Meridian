@@ -62,9 +62,11 @@ def _parse_iso(ts: str) -> datetime | None:
     if not ts:
         return None
     try:
-        return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(ts.replace("Z", "+00:00"))
     except ValueError:
         return None
+    # A timestamp without an offset would make datetime subtraction raise; treat it as UTC.
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def _default_urlopen(req: urllib.request.Request, timeout: float = 10.0):
@@ -123,7 +125,7 @@ def fetch_workflow_observations(
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise GitHubCIError("invalid", f"Malformed GitHub API response: {exc}") from None
 
-    runs = data.get("workflow_runs")
+    runs = data.get("workflow_runs") if isinstance(data, dict) else None
     if not isinstance(runs, list):
         raise GitHubCIError("invalid", "GitHub API response missing 'workflow_runs' array.")
 
@@ -149,7 +151,10 @@ def fetch_workflow_observations(
         conclusion = run.get("conclusion")
         status = str(run.get("status") or "unknown")
         wf_name = str(run.get("name") or "workflow")
-        run_id = int(run.get("id") or 0)
+        try:
+            run_id = int(run.get("id") or 0)
+        except (TypeError, ValueError):
+            run_id = 0
         html_url = str(run.get("html_url") or "")
 
         prov = ProvenanceRecord(

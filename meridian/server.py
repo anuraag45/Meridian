@@ -54,6 +54,24 @@ DEMO_LABELS = {
 }
 
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+MAX_UPLOADED_JUNIT_PER_CONVERSATION = 20
+
+
+def _hostname(netloc: str) -> str:
+    """Return the lowercase hostname of a Host/Origin netloc, handling [::1]:port forms."""
+    netloc = netloc.strip().lower()
+    if netloc.startswith("["):
+        return netloc[1:].split("]", 1)[0]
+    if netloc.count(":") > 1:  # bare IPv6 literal without brackets
+        return netloc
+    return netloc.split(":", 1)[0]
+
+
+def _env_int(name: str, default: int = 0) -> int:
+    try:
+        return int(os.getenv(name, "") or default)
+    except ValueError:
+        return default
 
 
 def _read_artifact_texts(folder: Path) -> dict[str, dict]:
@@ -160,7 +178,9 @@ class MeridianState:
 
     def add_junit(self, cid: str, rep) -> None:
         with self.lock:
-            self.uploaded_junit.setdefault(cid, []).append(rep)
+            bucket = self.uploaded_junit.setdefault(cid, [])
+            bucket.append(rep)
+            del bucket[:-MAX_UPLOADED_JUNIT_PER_CONVERSATION]
 
     def list_conversations_summary(self) -> list[dict]:
         convs = list_conversations(self.base_dir)
@@ -371,7 +391,7 @@ class MeridianState:
             "db_path": str(db_path),
             "db_exists": db_exists,
             "db_size_bytes": db_size,
-            "retention_keep": int(os.getenv("MERIDIAN_KEEP", "0") or 0),
+            "retention_keep": _env_int("MERIDIAN_KEEP"),
             "python_version": sys.version,
             "prompt_version": PROMPT_VERSION,
             "security": {
@@ -393,11 +413,37 @@ def make_handler(state: MeridianState):
             return  # Keep terminal output quiet and leak-free.
 
         def _check_host(self) -> bool:
-            host = (self.headers.get("Host") or "").split(":", 1)[0].strip("[]").lower()
+            raw_host = (self.headers.get("Host") or "").strip().lower()
+            host = _hostname(raw_host)
             if host and host not in _LOCAL_HOSTS:
                 self._send_json({"error": "Forbidden host header"}, HTTPStatus.FORBIDDEN)
                 return False
+            # Cross-site requests (CSRF) carry an Origin that differs from Host.
+            origin = self.headers.get("Origin")
+            if origin is not None:
+                origin_netloc = urlparse(origin.strip().lower()).netloc
+                if _hostname(origin_netloc) not in _LOCAL_HOSTS or (raw_host and origin_netloc != raw_host):
+                    self._send_json({"error": "Forbidden origin"}, HTTPStatus.FORBIDDEN)
+                    return False
             return True
+
+        def _send_method_not_allowed(self) -> None:
+            self.close_connection = True
+            self._send_json({"error": "Method not allowed"}, HTTPStatus.METHOD_NOT_ALLOWED, {"Allow": "GET, POST"})
+
+        do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _send_method_not_allowed
+
+        def _guarded(self, handler) -> None:
+            """Run a request handler; turn unexpected errors into a JSON 500 without a traceback."""
+            try:
+                handler()
+            except (BrokenPipeError, ConnectionResetError):
+                return
+            except Exception as exc:  # noqa: BLE001
+                try:
+                    self._send_json({"error": f"Internal error ({type(exc).__name__})"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+                except OSError:
+                    pass
 
         def _security_headers(self) -> None:
             self.send_header("X-Content-Type-Options", "nosniff")
@@ -408,12 +454,14 @@ def make_handler(state: MeridianState):
                 "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
             )
 
-        def _send_json(self, payload: dict, status: int = HTTPStatus.OK) -> None:
+        def _send_json(self, payload: dict, status: int = HTTPStatus.OK, headers: dict | None = None) -> None:
             raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-store")
+            for name, value in (headers or {}).items():
+                self.send_header(name, value)
             self._security_headers()
             self.end_headers()
             self.wfile.write(raw)
@@ -425,17 +473,29 @@ def make_handler(state: MeridianState):
                 return
             target = (WEB_DIR / safe_rel).resolve()
             if not target.is_file() or WEB_DIR.resolve() not in target.parents:
+                if Path(safe_rel).suffix:
+                    self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
+                    return
                 target = WEB_DIR / "index.html"
             raw = target.read_bytes()
             ctype, _ = mimetypes.guess_type(str(target))
+            ctype = ctype or "application/octet-stream"
+            if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
+                ctype += "; charset=utf-8"
             self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", (ctype or "application/octet-stream") + "; charset=utf-8")
+            self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(raw)))
             self._security_headers()
             self.end_headers()
             self.wfile.write(raw)
 
         def do_GET(self) -> None:
+            self._guarded(self._do_get)
+
+        def do_POST(self) -> None:
+            self._guarded(self._do_post)
+
+        def _do_get(self) -> None:
             if not self._check_host():
                 return
             parsed = urlparse(self.path)
@@ -468,7 +528,7 @@ def make_handler(state: MeridianState):
             else:
                 self._send_static(path)
 
-        def do_POST(self) -> None:
+        def _do_post(self) -> None:
             if not self._check_host():
                 return
             parsed = urlparse(self.path)
@@ -495,7 +555,9 @@ def make_handler(state: MeridianState):
                 body = self.rfile.read(length)
                 try:
                     payload = json.loads(body.decode("utf-8"))
-                    xml_text = str(payload.get("xml", ""))
+                    if not isinstance(payload, dict) or not isinstance(payload.get("xml"), str):
+                        raise ValueError('Request body must be a JSON object with a string "xml" field.')
+                    xml_text = payload["xml"]
                     filename = Path(str(payload.get("filename", "uploaded-junit.xml"))).name
                     commit_sha = str(payload.get("commit_sha", ""))[:64]
                     rep = parse_junit_xml(xml_text.encode("utf-8"), source_name=filename, commit_sha=commit_sha)
@@ -535,9 +597,14 @@ def serve(
             f"Warning: binding to non-loopback host {host!r} exposes local review data on the network.",
             file=sys.stderr,
         )
-    httpd = create_server(base_dir=base_dir, demo=demo, host=host, port=port)
+    try:
+        httpd = create_server(base_dir=base_dir, demo=demo, host=host, port=port)
+    except (OSError, OverflowError) as exc:
+        print(f"Cannot start server on {host}:{port}: {exc}", file=sys.stderr)
+        return 2
     actual_port = httpd.server_address[1]
-    url = f"http://{host}:{actual_port}"
+    url_host = f"[{host}]" if ":" in host else host
+    url = f"http://{url_host}:{actual_port}"
     label = "DEMO MODE (3 curated examples, no credentials)" if demo else "LOCAL MODE"
     print(f"Meridian Web Dashboard [{label}]")
     print(f"Listening on {url} (Ctrl+C to stop)")

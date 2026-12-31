@@ -314,7 +314,7 @@ def save_review(
                                 "text": redact(i.text),
                                 "severity": i.severity,
                                 **(
-                                    {"reference": i.reference}
+                                    {"reference": redact(i.reference)}
                                     if getattr(i, "reference", None)
                                     else {}
                                 ),
@@ -340,7 +340,10 @@ def save_review(
                     json.dumps(provenance or []),
                 ),
             )
-            keep = int(os.getenv("MERIDIAN_KEEP", "0"))
+            try:
+                keep = int(os.getenv("MERIDIAN_KEEP", "0") or 0)
+            except ValueError:
+                keep = 0  # An invalid retention setting must never discard the review being saved.
             if keep > 0:
                 conn.execute(
                     "DELETE FROM reviews WHERE conversation_id=? AND id NOT IN (SELECT id FROM reviews WHERE conversation_id=? ORDER BY timestamp DESC,id DESC LIMIT ?)",
@@ -393,7 +396,7 @@ def get_history(
             return []
 
         # Read-only connection: never runs a write transaction or modifies an existing DB when querying history.
-        conn = sqlite3.connect(f"file:{path.resolve()}?mode=ro", uri=True)
+        conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
         try:
             columns = {row[1] for row in conn.execute("PRAGMA table_info(reviews)")}
             if not columns:
@@ -451,7 +454,7 @@ def compare(new, old):
 
     def keys(review):
         return {
-            " ".join(item["text"].casefold().split()) + " @ " + item.get("reference", "")
+            " ".join(item["text"].casefold().split()) + " @ " + str(item.get("reference") or "")
             for item in review.issues
         }
 

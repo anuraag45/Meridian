@@ -172,12 +172,12 @@ python benchmarks/live_eval.py --confirm-live-calls --limit 6
 | `MERIDIAN_LLM_PROVIDER` | `gemini` (default) or `compatible` OpenAI-style endpoint |
 | `MERIDIAN_MODEL` | Model name (Gemini default: `gemini-3.1-flash-lite`) |
 | `MERIDIAN_ENDPOINT` | HTTPS or loopback HTTP chat-completions URL |
-| `GEMINI_API_KEY` / `MERIDIAN_API_KEY` | Provider credential (never logged or returned by `/api/settings`) |
+| `GEMINI_API_KEY` (Gemini) / `MERIDIAN_API_KEY` (`compatible`) | Provider credential (never logged or returned by `/api/settings`) |
 | `MERIDIAN_DB` | Override SQLite path (default `~/.meridian/history.db`) |
 | `MERIDIAN_KEEP` | Retention cap per conversation (`0` = keep all) |
 
 Security guarantees:
-- Web dashboard binds strictly to `127.0.0.1`, validates `Host` headers against DNS rebinding, and sets a strict CSP (`default-src 'self'`).
+- Web dashboard binds strictly to `127.0.0.1`, validates `Host` headers against DNS rebinding, rejects cross-site browser requests whose `Origin` is not the same loopback origin (`403`; requests with no `Origin` header, such as curl or local scripts, are still accepted), answers non-GET/POST methods with `405` and unknown asset files with `404`, and sets a strict CSP (`default-src 'self'`).
 - Untrusted artifact content is rendered via `textContent` (never `innerHTML`).
 - JUnit XML imports reject `<!DOCTYPE` and `<!ENTITY` declarations (no XXE or entity expansion) and cap payloads at 2 MiB.
 - Common secret patterns (`api_key`, JSON/YAML quoted keys, `Bearer`, `AIza...`, `sk-...`, `sk-ant-...`, `AKIA...`, `ghp_...`, `xoxb-...`, JWTs) are redacted before SQLite persistence.

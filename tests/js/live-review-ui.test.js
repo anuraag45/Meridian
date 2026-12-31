@@ -113,6 +113,8 @@ test("loading state sets aria-busy and disables the button", async () => {
   assert.equal(btn(app).getAttribute("aria-busy"), "true");
   assert.equal(btn(app).disabled, true);
   assert.match(status(app).textContent, /Contacting Gemini/);
+  await app.nav("overview");
+  await app.nav("workspace");
   release();
   await settle();
   assert.equal(btn(app).getAttribute("aria-busy"), "false");

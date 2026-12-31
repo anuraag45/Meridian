@@ -389,17 +389,19 @@
     walkthrough: "walkthrough.md",
   };
   const utf8 = new TextEncoder();
+  let liveProbe;
 
-  async function probeLive() {
-    if (state.liveAvailable !== null) return;
-    state.liveAvailable = false;
-    try {
-      const res = await fetch(LIVE_URL);
-      const data = await res.json().catch(() => ({}));
-      state.liveAvailable = Boolean(res.ok && data && data.available === true);
-    } catch (_) {
-      state.liveAvailable = false;
-    }
+  function probeLive() {
+    liveProbe ||= (async () => {
+      try {
+        const res = await fetch(LIVE_URL);
+        const data = await res.json().catch(() => ({}));
+        state.liveAvailable = Boolean(res.ok && data && data.available === true);
+      } catch (_) {
+        state.liveAvailable = false;
+      }
+    })();
+    return liveProbe;
   }
 
   function liveArtifactText(r, name) {
@@ -469,7 +471,10 @@
       pasteButton)
     );
     const paint = () => {
-      if (!box.isConnected) return;
+      if (!box.isConnected) {
+        if (state.view === "workspace" && state.review?.conversation_id === cid) render();
+        return;
+      }
       const st = state.live[cid] || { phase: "idle" };
       const busy = st.phase === "loading";
       pasteButton.disabled = busy || !state.liveAvailable;
@@ -530,7 +535,7 @@
     // Paint once attached (box.isConnected is false until the caller appends it).
     queueMicrotask(async () => {
       await probeLive();
-      paint();
+      if (box.isConnected) paint();
     });
     return box;
   }

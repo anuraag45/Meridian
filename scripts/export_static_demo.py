@@ -72,7 +72,7 @@ def main() -> None:
         "db_exists": False,
         "db_size_bytes": 0,
         "retention_keep": 0,
-        "python_version": "Precomputed with Python 3.11 (local install supports 3.10+)",
+        "python_version": "Precomputed (local install supports Python 3.10+)",
         "prompt_version": overview["system"]["prompt_version"],
         "security": {
             "bind_localhost_only": True,

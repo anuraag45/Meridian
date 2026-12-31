@@ -409,7 +409,9 @@ def get_history(
                 "summary",
                 "issues",
                 "missing_artifacts",
-                "overall_severity" if "overall_severity" in columns else "'moderate' AS overall_severity",
+                "overall_severity"
+                if "overall_severity" in columns
+                else "'moderate' AS overall_severity",
                 "fingerprints" if "fingerprints" in columns else "'{}' AS fingerprints",
                 "version" if "version" in columns else "1 AS version",
                 "metrics" if "metrics" in columns else "'{}' AS metrics",

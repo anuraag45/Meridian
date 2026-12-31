@@ -28,6 +28,7 @@ from meridian.review.llm_reviewer import ScoredIssue, Verdict
 # Shared helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_conv(
     conv_id: str,
     *,
@@ -39,7 +40,9 @@ def _make_conv(
     return ConversationArtifacts(
         conversation_id=conv_id,
         brain_dir=Path(f"/fake/{conv_id}"),
-        implementation_plan_path=Path(f"/fake/{conv_id}/implementation_plan.md") if has_plan else None,
+        implementation_plan_path=Path(f"/fake/{conv_id}/implementation_plan.md")
+        if has_plan
+        else None,
         task_path=Path(f"/fake/{conv_id}/task.md") if has_task else None,
         walkthrough_path=Path(f"/fake/{conv_id}/walkthrough.md") if has_walkthrough else None,
     )
@@ -64,21 +67,26 @@ def mock_is_interactive_true():
 # updated to match the refactored module-level names)
 # ---------------------------------------------------------------------------
 
+
 class TestCliReview:
     """Tests for the 'review' CLI command."""
 
     @pytest.fixture
     def mock_locator(self):
         """Mock out the conversation discovery helpers."""
-        with patch("meridian.cli.get_latest_conversation") as mock_latest, \
-             patch("meridian.cli.get_conversation_by_id") as mock_by_id:
+        with (
+            patch("meridian.cli.get_latest_conversation") as mock_latest,
+            patch("meridian.cli.get_conversation_by_id") as mock_by_id,
+        ):
             yield mock_latest, mock_by_id
 
     @pytest.fixture
     def mock_context(self):
         """Mock out ReviewContext builder and serialization."""
-        with patch("meridian.cli.build_review_context") as mock_build, \
-             patch("meridian.cli.to_llm_payload") as mock_payload:
+        with (
+            patch("meridian.cli.build_review_context") as mock_build,
+            patch("meridian.cli.to_llm_payload") as mock_payload,
+        ):
             yield mock_build, mock_payload
 
     @pytest.fixture
@@ -94,10 +102,7 @@ class TestCliReview:
             m.return_value = 0
             yield m
 
-
-    def test_approved_verdict_exits_0(
-        self, mock_locator, mock_context, mock_review, capsys
-    ):
+    def test_approved_verdict_exits_0(self, mock_locator, mock_context, mock_review, capsys):
         """Approved status must print report and exit 0."""
         mock_latest, _ = mock_locator
         mock_build, mock_payload = mock_context
@@ -205,7 +210,9 @@ class TestCliReview:
         conv = _make_conv("conv-empty", has_plan=False, has_task=False, has_walkthrough=False)
         mock_latest.return_value = conv
 
-        ctx_mock = _make_ctx("conv-empty", missing=["implementation_plan.md", "task.md", "walkthrough.md"])
+        ctx_mock = _make_ctx(
+            "conv-empty", missing=["implementation_plan.md", "task.md", "walkthrough.md"]
+        )
         mock_build.return_value = ctx_mock
 
         exit_code = main(["review"])
@@ -236,9 +243,7 @@ class TestCliReview:
         captured = capsys.readouterr()
         assert "Error: OPENAI_API_KEY" in captured.err
 
-    def test_conversation_id_passed_correctly(
-        self, mock_locator, mock_context, mock_review
-    ):
+    def test_conversation_id_passed_correctly(self, mock_locator, mock_context, mock_review):
         """The CLI must pass the conversation-id and base-dir to get_conversation_by_id."""
         _, mock_by_id = mock_locator
         mock_build, _ = mock_context
@@ -249,7 +254,9 @@ class TestCliReview:
         ctx_mock = _make_ctx("conv-specific", missing=["task.md", "walkthrough.md"])
         mock_build.return_value = ctx_mock
 
-        mock_review.return_value = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
+        mock_review.return_value = Verdict(
+            status="approved", summary="OK", issues=[], overall_severity="none"
+        )
 
         exit_code = main(
             [
@@ -262,13 +269,9 @@ class TestCliReview:
         )
 
         assert exit_code == 0
-        mock_by_id.assert_called_once_with(
-            "conv-specific", base_dir=Path("/override/path")
-        )
+        mock_by_id.assert_called_once_with("conv-specific", base_dir=Path("/override/path"))
 
-    def test_save_review_called_on_successful_review(
-        self, mock_locator, mock_context, mock_review
-    ):
+    def test_save_review_called_on_successful_review(self, mock_locator, mock_context, mock_review):
         """save_review must be called with correct arguments when review succeeds."""
         mock_latest, _ = mock_locator
         mock_build, mock_payload = mock_context
@@ -289,9 +292,7 @@ class TestCliReview:
         assert exit_code == 0
         mock_save.assert_called_once_with("conv-save", verdict, ["walkthrough.md"])
 
-    def test_save_review_not_called_on_runtime_error(
-        self, mock_locator, mock_context, mock_review
-    ):
+    def test_save_review_not_called_on_runtime_error(self, mock_locator, mock_context, mock_review):
         """save_review must NOT be called if run_review raises RuntimeError."""
         mock_latest, _ = mock_locator
         mock_build, mock_payload = mock_context
@@ -312,10 +313,10 @@ class TestCliReview:
         mock_save.assert_not_called()
 
 
-
 # ---------------------------------------------------------------------------
 # TestArtifactIndicator — _artifact_indicator helper
 # ---------------------------------------------------------------------------
+
 
 class TestArtifactIndicator:
     """_artifact_indicator renders presence/absence of each artifact."""
@@ -346,6 +347,7 @@ class TestArtifactIndicator:
 # TestCliMenu — "menu" subcommand
 # ---------------------------------------------------------------------------
 
+
 class TestCliMenu:
     """Tests for the interactive 'menu' subcommand."""
 
@@ -362,8 +364,10 @@ class TestCliMenu:
 
     @pytest.fixture
     def mock_context(self):
-        with patch("meridian.cli.build_review_context") as mock_build, \
-             patch("meridian.cli.to_llm_payload") as mock_payload:
+        with (
+            patch("meridian.cli.build_review_context") as mock_build,
+            patch("meridian.cli.to_llm_payload") as mock_payload,
+        ):
             yield mock_build, mock_payload
 
     @pytest.fixture
@@ -381,8 +385,10 @@ class TestCliMenu:
         assert "No conversations found" in capsys.readouterr().err
 
     def test_empty_list_does_not_prompt_for_input(self, capsys):
-        with patch("meridian.cli.list_conversations") as mock_list, \
-             patch("meridian.cli.input") as mock_input:
+        with (
+            patch("meridian.cli.list_conversations") as mock_list,
+            patch("meridian.cli.input") as mock_input,
+        ):
             mock_list.return_value = []
             main(["menu"])
         mock_input.assert_not_called()
@@ -415,7 +421,9 @@ class TestCliMenu:
         ctx_mock = _make_ctx("aaa-111")
         mock_build.return_value = ctx_mock
         mock_payload.return_value = {"k": "v"}
-        mock_run_review.return_value = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
+        mock_run_review.return_value = Verdict(
+            status="approved", summary="OK", issues=[], overall_severity="none"
+        )
 
         inputs = iter(["1", "q"])
         with patch("builtins.input", side_effect=inputs):
@@ -450,15 +458,15 @@ class TestCliMenu:
 
     # --- invalid input then valid ---
 
-    def test_invalid_then_valid_succeeds(
-        self, mock_list, mock_context, mock_run_review
-    ):
+    def test_invalid_then_valid_succeeds(self, mock_list, mock_context, mock_run_review):
         """Non-numeric input followed by valid selection should succeed."""
         mock_build, mock_payload = mock_context
         ctx_mock = _make_ctx("aaa-111")
         mock_build.return_value = ctx_mock
         mock_payload.return_value = {}
-        mock_run_review.return_value = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
+        mock_run_review.return_value = Verdict(
+            status="approved", summary="OK", issues=[], overall_severity="none"
+        )
 
         inputs = iter(["abc", "1", "q"])
         with patch("builtins.input", side_effect=inputs):
@@ -467,15 +475,15 @@ class TestCliMenu:
         assert exit_code == 0
         mock_build.assert_called_once_with(self.CONV_A)
 
-    def test_out_of_range_then_valid_succeeds(
-        self, mock_list, mock_context, mock_run_review
-    ):
+    def test_out_of_range_then_valid_succeeds(self, mock_list, mock_context, mock_run_review):
         """Out-of-range number followed by valid selection should succeed."""
         mock_build, mock_payload = mock_context
         ctx_mock = _make_ctx("bbb-222", missing=["walkthrough.md"])
         mock_build.return_value = ctx_mock
         mock_payload.return_value = {}
-        mock_run_review.return_value = Verdict(status="approved", summary="OK", issues=[], overall_severity="none")
+        mock_run_review.return_value = Verdict(
+            status="approved", summary="OK", issues=[], overall_severity="none"
+        )
 
         inputs = iter(["99", "2", "q"])
         with patch("builtins.input", side_effect=inputs):
@@ -553,13 +561,16 @@ class TestCliMenu:
 # TestDefaultsToMenu — bare invocation falls through to menu behavior
 # ---------------------------------------------------------------------------
 
+
 class TestDefaultsToMenu:
     """main([]) and main() with empty sys.argv[1:] both trigger menu mode."""
 
     def test_empty_args_triggers_menu_path(self):
         """main([]) must behave identically to main(['menu'])."""
-        with patch("meridian.cli.list_conversations") as mock_list, \
-             patch("builtins.input", return_value="q"):
+        with (
+            patch("meridian.cli.list_conversations") as mock_list,
+            patch("builtins.input", return_value="q"),
+        ):
             mock_list.return_value = []
             # Triggers menu → empty list → returns 1.
             exit_code = main([])
@@ -568,9 +579,11 @@ class TestDefaultsToMenu:
 
     def test_empty_args_calls_list_conversations(self):
         """list_conversations must be called (not get_latest_conversation) for bare []."""
-        with patch("meridian.cli.list_conversations") as mock_list, \
-             patch("meridian.cli.get_latest_conversation") as mock_latest, \
-             patch("builtins.input", return_value="q"):
+        with (
+            patch("meridian.cli.list_conversations") as mock_list,
+            patch("meridian.cli.get_latest_conversation") as mock_latest,
+            patch("builtins.input", return_value="q"),
+        ):
             mock_list.return_value = []
             main([])
         mock_list.assert_called_once()
@@ -579,8 +592,10 @@ class TestDefaultsToMenu:
     def test_no_args_via_sys_argv(self, monkeypatch):
         """When sys.argv[1:] is empty, menu mode triggers."""
         monkeypatch.setattr(sys, "argv", ["meridian.cli"])
-        with patch("meridian.cli.list_conversations") as mock_list, \
-             patch("builtins.input", return_value="q"):
+        with (
+            patch("meridian.cli.list_conversations") as mock_list,
+            patch("builtins.input", return_value="q"),
+        ):
             mock_list.return_value = []
             exit_code = main()
         assert exit_code == 1
@@ -591,8 +606,10 @@ class TestDefaultsToMenu:
         shared_convs = [_make_conv("x-conv")]
 
         def _run(args):
-            with patch("meridian.cli.list_conversations", return_value=shared_convs), \
-                 patch("builtins.input", return_value="q"):
+            with (
+                patch("meridian.cli.list_conversations", return_value=shared_convs),
+                patch("builtins.input", return_value="q"),
+            ):
                 return main(args)
 
         assert _run([]) == _run(["menu"])
@@ -601,6 +618,7 @@ class TestDefaultsToMenu:
 # ---------------------------------------------------------------------------
 # TestCliHistory — "history" subcommand
 # ---------------------------------------------------------------------------
+
 
 class TestCliHistory:
     """Tests for the 'history' CLI command."""
@@ -615,7 +633,6 @@ class TestCliHistory:
         with patch("meridian.cli._interactive_session") as m:
             m.return_value = 0
             yield m
-
 
     def test_history_empty_case(self, mock_get_history, capsys):
         """When history is empty, print a message and exit 0."""
@@ -637,7 +654,10 @@ class TestCliHistory:
                 timestamp="2026-07-06T10:00:00+00:00",
                 status="rejected",
                 summary="Security issues found.",
-                issues=[{"text": "Issue A", "severity": "minor"}, {"text": "Issue B", "severity": "minor"}],
+                issues=[
+                    {"text": "Issue A", "severity": "minor"},
+                    {"text": "Issue B", "severity": "minor"},
+                ],
                 missing_artifacts=["walkthrough.md"],
                 overall_severity="critical",
             ),
@@ -674,6 +694,7 @@ class TestCliHistory:
 # TestCliInteractiveSession
 # ---------------------------------------------------------------------------
 
+
 class TestCliInteractiveSession:
     """Tests verifying the continuous interactive session loop behavior."""
 
@@ -691,8 +712,10 @@ class TestCliInteractiveSession:
         # Loop back twice: select '1' (approved), select '2' (approved), select 'q' (exit 0).
         inputs = iter(["1", "2", "q"])
 
-        with patch("meridian.cli._run_review_for_conversation", return_value=0) as mock_review, \
-             patch("builtins.input", side_effect=inputs):
+        with (
+            patch("meridian.cli._run_review_for_conversation", return_value=0) as mock_review,
+            patch("builtins.input", side_effect=inputs),
+        ):
             exit_code = main(["menu"])
 
         assert exit_code == 0
@@ -708,8 +731,10 @@ class TestCliInteractiveSession:
         # Loop back twice: select '1' (exit 1), select '2' (exit 1), select 'q' (exit 0).
         inputs = iter(["1", "2", "q"])
 
-        with patch("meridian.cli._run_review_for_conversation", return_value=1) as mock_review, \
-             patch("builtins.input", side_effect=inputs):
+        with (
+            patch("meridian.cli._run_review_for_conversation", return_value=1) as mock_review,
+            patch("builtins.input", side_effect=inputs),
+        ):
             exit_code = main(["menu"])
 
         assert exit_code == 0
@@ -723,8 +748,10 @@ class TestCliInteractiveSession:
         # Input '1' (which returns exit code 2). We provide another '2' just in case it didn't exit.
         inputs = iter(["1", "2"])
 
-        with patch("meridian.cli._run_review_for_conversation", return_value=2) as mock_review, \
-             patch("builtins.input", side_effect=inputs):
+        with (
+            patch("meridian.cli._run_review_for_conversation", return_value=2) as mock_review,
+            patch("builtins.input", side_effect=inputs),
+        ):
             exit_code = main(["menu"])
 
         assert exit_code == 2
@@ -747,10 +774,12 @@ class TestCliInteractiveSession:
 
         inputs = iter(["q"])  # session loop will immediately quit on 'q'
 
-        with patch("meridian.cli.get_conversation_by_id", return_value=conv) as mock_by_id, \
-             patch("meridian.cli._run_review_for_conversation", return_value=0) as mock_review, \
-             patch("meridian.cli.list_conversations", return_value=[conv]) as mock_list, \
-             patch("builtins.input", side_effect=inputs):
+        with (
+            patch("meridian.cli.get_conversation_by_id", return_value=conv) as mock_by_id,
+            patch("meridian.cli._run_review_for_conversation", return_value=0) as mock_review,
+            patch("meridian.cli.list_conversations", return_value=[conv]) as mock_list,
+            patch("builtins.input", side_effect=inputs),
+        ):
             exit_code = main(["review", "--conversation-id", "conv-spec"])
 
         assert exit_code == 0
@@ -763,9 +792,11 @@ class TestCliInteractiveSession:
         """'history' command displays history then chains into menu loop."""
         inputs = iter(["q"])
 
-        with patch("meridian.cli.get_history", return_value=[]) as mock_get_history, \
-             patch("meridian.cli.list_conversations", return_value=[]) as mock_list, \
-             patch("builtins.input", side_effect=inputs):
+        with (
+            patch("meridian.cli.get_history", return_value=[]) as mock_get_history,
+            patch("meridian.cli.list_conversations", return_value=[]) as mock_list,
+            patch("builtins.input", side_effect=inputs),
+        ):
             exit_code = main(["history"])
 
         assert exit_code == 1  # empty conversation list returns 1 inside session loop
@@ -786,14 +817,18 @@ class TestCliNonInteractiveAndNoLoop:
 
     @pytest.fixture
     def mock_locator(self):
-        with patch("meridian.cli.get_latest_conversation") as mock_latest, \
-             patch("meridian.cli.get_conversation_by_id") as mock_by_id:
+        with (
+            patch("meridian.cli.get_latest_conversation") as mock_latest,
+            patch("meridian.cli.get_conversation_by_id") as mock_by_id,
+        ):
             yield mock_latest, mock_by_id
 
     @pytest.fixture
     def mock_context(self):
-        with patch("meridian.cli.build_review_context") as mock_build, \
-             patch("meridian.cli.to_llm_payload") as mock_payload:
+        with (
+            patch("meridian.cli.build_review_context") as mock_build,
+            patch("meridian.cli.to_llm_payload") as mock_payload,
+        ):
             yield mock_build, mock_payload
 
     @pytest.fixture
@@ -806,21 +841,27 @@ class TestCliNonInteractiveAndNoLoop:
         mock_locator[0].return_value = _make_conv("conv-xx")
         mock_context[0].return_value = _make_ctx("conv-xx")
 
-        with patch("meridian.cli._is_interactive", return_value=True), \
-             patch("meridian.cli._interactive_session") as mock_session:
+        with (
+            patch("meridian.cli._is_interactive", return_value=True),
+            patch("meridian.cli._interactive_session") as mock_session,
+        ):
             exit_code = main(["review", "--no-loop"])
 
         assert exit_code == 0
         mock_review.assert_called_once()
         mock_session.assert_not_called()
 
-    def test_non_interactive_skips_session_without_flag(self, mock_locator, mock_context, mock_review):
+    def test_non_interactive_skips_session_without_flag(
+        self, mock_locator, mock_context, mock_review
+    ):
         """Non-interactive terminal causes review to skip session loop even without --no-loop."""
         mock_locator[0].return_value = _make_conv("conv-xx")
         mock_context[0].return_value = _make_ctx("conv-xx")
 
-        with patch("meridian.cli._is_interactive", return_value=False), \
-             patch("meridian.cli._interactive_session") as mock_session:
+        with (
+            patch("meridian.cli._is_interactive", return_value=False),
+            patch("meridian.cli._interactive_session") as mock_session,
+        ):
             exit_code = main(["review"])
 
         assert exit_code == 0
@@ -829,8 +870,10 @@ class TestCliNonInteractiveAndNoLoop:
 
     def test_non_interactive_menu_returns_error(self, capsys):
         """Non-interactive terminal causes menu to print error and return 1 without calling input."""
-        with patch("meridian.cli._is_interactive", return_value=False), \
-             patch("builtins.input") as mock_input:
+        with (
+            patch("meridian.cli._is_interactive", return_value=False),
+            patch("builtins.input") as mock_input,
+        ):
             exit_code = main(["menu"])
 
         assert exit_code == 1
@@ -840,9 +883,11 @@ class TestCliNonInteractiveAndNoLoop:
 
     def test_non_interactive_history_returns_0(self):
         """Non-interactive terminal causes history to return 0 without chaining into session loop."""
-        with patch("meridian.cli._is_interactive", return_value=False), \
-             patch("meridian.cli.get_history", return_value=[]) as mock_hist, \
-             patch("meridian.cli._interactive_session") as mock_session:
+        with (
+            patch("meridian.cli._is_interactive", return_value=False),
+            patch("meridian.cli.get_history", return_value=[]) as mock_hist,
+            patch("meridian.cli._interactive_session") as mock_session,
+        ):
             exit_code = main(["history"])
 
         assert exit_code == 0
@@ -854,10 +899,12 @@ class TestCliNonInteractiveAndNoLoop:
         mock_stdout = MagicMock()
         mock_stderr = MagicMock()
 
-        with patch("sys.stdout", mock_stdout), \
-             patch("sys.stderr", mock_stderr), \
-             patch("meridian.cli._is_interactive", return_value=False), \
-             patch("meridian.cli.get_history", return_value=[]):
+        with (
+            patch("sys.stdout", mock_stdout),
+            patch("sys.stderr", mock_stderr),
+            patch("meridian.cli._is_interactive", return_value=False),
+            patch("meridian.cli.get_history", return_value=[]),
+        ):
             main(["history"])
 
         mock_stdout.reconfigure.assert_called_once_with(encoding="utf-8", errors="replace")
@@ -865,23 +912,25 @@ class TestCliNonInteractiveAndNoLoop:
 
     def test_stdout_stderr_no_reconfigure_graceful(self):
         """Verify main() does not crash if stdout has no reconfigure attribute."""
+
         class DummyStream:
             def write(self, data):
                 pass
+
             def flush(self):
                 pass
 
         dummy_stdout = DummyStream()
 
-        with patch("sys.stdout", dummy_stdout), \
-             patch("meridian.cli._is_interactive", return_value=False), \
-             patch("meridian.cli.get_history", return_value=[]):
+        with (
+            patch("sys.stdout", dummy_stdout),
+            patch("meridian.cli._is_interactive", return_value=False),
+            patch("meridian.cli.get_history", return_value=[]),
+        ):
             # Should run without raising AttributeError
             exit_code = main(["history"])
 
         assert exit_code == 0
-
-
 
 
 def test_version_flag_prints_package_version(capsys):

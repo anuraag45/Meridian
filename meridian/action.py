@@ -47,6 +47,8 @@ _SECRET_PATTERNS = (
 )
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _MENTION_RE = re.compile(r"@(?=[A-Za-z0-9_])")
+_ISSUE_RE = re.compile(r"#(?=[0-9])")
+_AUTOLINK_RE = re.compile(r"(?i)\b(https?)(?=://)|\b(www)(?=\.)")
 _SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "venv", "__pycache__"})
 
 
@@ -73,6 +75,12 @@ def redact(text: str, env: dict[str, str] | None = None) -> str:
 def neutralize_mentions(text: str) -> str:
     """Put a zero-width space after every @ that starts a handle so GitHub does not notify anyone."""
     return _MENTION_RE.sub("@\u200b", text)
+
+
+def neutralize_comment_links(text: str) -> str:
+    """Break issue references and URL autolinks in artifact-derived text."""
+    text = _ISSUE_RE.sub("#\u200b", neutralize_mentions(text))
+    return _AUTOLINK_RE.sub(lambda match: match[0] + "\u200b", text)
 
 
 def normalize_verdict(raw: object) -> str:
@@ -119,15 +127,24 @@ def build_comment(data: dict, full_markdown: str = "", env: dict[str, str] | Non
         lines.append("### Blocking issues")
         for item in issues:
             ref = f" ({item.get('source', '')} {item.get('reference', '')})".replace("  ", " ")
-            lines.append(f"- **{str(item.get('severity', '')).upper()}** {item.get('text', '')}{ref}")
+            lines.append(
+                f"- **{str(item.get('severity', '')).upper()}** {item.get('text', '')}{ref}"
+            )
         lines.append("")
     if full_markdown:
-        lines += ["<details><summary>Full report</summary>", "", full_markdown, "", "</details>", ""]
+        lines += [
+            "<details><summary>Full report</summary>",
+            "",
+            full_markdown,
+            "",
+            "</details>",
+            "",
+        ]
     lines.append(
         f"> {data.get('limitations') or 'Text cannot verify execution or implementation.'} "
         "A text review never proves the tests were run."
     )
-    return truncate(neutralize_mentions(redact("\n".join(lines), env)))
+    return truncate(neutralize_comment_links(redact("\n".join(lines), env)))
 
 
 def resolve_in_workspace(raw: str, workspace: Path) -> Path:
@@ -156,7 +173,9 @@ def discover(path: str, root: Path | None = None) -> Path:
         if any(name in filenames for name in NAMES):
             found.append(Path(dirpath))
     if not found:
-        raise FileNotFoundError("no directory containing implementation_plan.md, task.md or walkthrough.md found")
+        raise FileNotFoundError(
+            "no directory containing implementation_plan.md, task.md or walkthrough.md found"
+        )
     return found[0].resolve()
 
 
@@ -217,13 +236,17 @@ def cmd_run(env: dict[str, str] | None = None) -> int:
     workspace = Path(env.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
     try:
         folder = discover(env.get("MERIDIAN_PATH", ""), workspace)
-        junit = [resolve_in_workspace(p, workspace) for p in env.get("MERIDIAN_JUNIT", "").split() if p]
+        junit = [
+            resolve_in_workspace(p, workspace) for p in env.get("MERIDIAN_JUNIT", "").split() if p
+        ]
     except (FileNotFoundError, ValueError) as exc:
         print(f"::error::{redact(str(exc), env)}", file=sys.stderr)
         return 2
     use_llm = bool(env.get("GEMINI_API_KEY", "").strip())
     try:
-        data, full_md, tool_exit = _llm_review(folder, env) if use_llm else _offline_review(folder, junit)
+        data, full_md, tool_exit = (
+            _llm_review(folder, env) if use_llm else _offline_review(folder, junit)
+        )
     except (RuntimeError, OSError, ValueError) as exc:
         print(f"::error::Meridian review failed: {redact(str(exc), env)}", file=sys.stderr)
         return 2
@@ -245,7 +268,9 @@ def cmd_run(env: dict[str, str] | None = None) -> int:
         ("should-fail", "true" if failing else "false"),
     ):
         _write_output(name, value)
-    print(f"Meridian verdict: {verdict} (severity {severity}, tool exit {tool_exit}, mode {'llm' if use_llm else 'offline'})")
+    print(
+        f"Meridian verdict: {verdict} (severity {severity}, tool exit {tool_exit}, mode {'llm' if use_llm else 'offline'})"
+    )
     return 0
 
 
@@ -283,16 +308,20 @@ def cmd_comment(env: dict[str, str] | None = None, api=_api) -> int:
         return 0
     number = pr_number_from_event(event, repo)
     if number is None:
-        print("::notice::Skipping PR comment: not a same-repository pull request (fork PRs have a read-only token).")
+        print(
+            "::notice::Skipping PR comment: not a same-repository pull request (fork PRs have a read-only token)."
+        )
         return 0
-    body = truncate(neutralize_mentions(redact(body, env)))
+    body = truncate(neutralize_comment_links(redact(body, env)))
     base = f"{api_url}/repos/{repo}/issues"
     try:
         existing = None
         for page in range(1, 11):
             items = api("GET", f"{base}/{number}/comments?per_page=100&page={page}", token)
             for item in items or []:
-                if (item.get("user") or {}).get("type") == "Bot" and str(item.get("body", "")).startswith(MARKER):
+                if (item.get("user") or {}).get("type") == "Bot" and str(
+                    item.get("body", "")
+                ).startswith(MARKER):
                     existing = item["id"]
             if existing or not items or len(items) < 100:
                 break
@@ -301,7 +330,9 @@ def cmd_comment(env: dict[str, str] | None = None, api=_api) -> int:
         else:
             api("POST", f"{base}/{number}/comments", token, {"body": body})
     except urllib.error.HTTPError as exc:
-        print(f"::warning::Could not post PR comment (HTTP {exc.code}); the step summary still has the report.")
+        print(
+            f"::warning::Could not post PR comment (HTTP {exc.code}); the step summary still has the report."
+        )
         return 0
     except (urllib.error.URLError, OSError, ValueError):
         print("::warning::Could not reach the GitHub API to post the PR comment.")

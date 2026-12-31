@@ -26,6 +26,7 @@ from meridian.review.llm_reviewer import ScoredIssue, Verdict
 # Test store/persistence logic
 # ---------------------------------------------------------------------------
 
+
 class TestPersistenceStore:
     """Tests for saving and retrieving review history."""
 
@@ -67,7 +68,12 @@ class TestPersistenceStore:
     def test_get_history_with_no_filter_returns_all(self, db_path):
         """get_history without conversation_id returns all records."""
         v1 = Verdict(status="approved", summary="S1", issues=[], overall_severity="none")
-        v2 = Verdict(status="rejected", summary="S2", issues=[ScoredIssue("issue1", "critical")], overall_severity="critical")
+        v2 = Verdict(
+            status="rejected",
+            summary="S2",
+            issues=[ScoredIssue("issue1", "critical")],
+            overall_severity="critical",
+        )
 
         save_review("conv-1", v1, [], db_path=db_path)
         save_review("conv-2", v2, ["task.md"], db_path=db_path)
@@ -80,7 +86,12 @@ class TestPersistenceStore:
     def test_get_history_filtered_by_conversation_id(self, db_path):
         """get_history filters by conversation_id when specified."""
         v1 = Verdict(status="approved", summary="S1", issues=[], overall_severity="none")
-        v2 = Verdict(status="rejected", summary="S2", issues=[ScoredIssue("issue1", "critical")], overall_severity="critical")
+        v2 = Verdict(
+            status="rejected",
+            summary="S2",
+            issues=[ScoredIssue("issue1", "critical")],
+            overall_severity="critical",
+        )
 
         save_review("conv-match", v1, [], db_path=db_path)
         save_review("conv-other", v2, [], db_path=db_path)
@@ -205,10 +216,20 @@ class TestPersistenceStore:
             )
         """)
         # Insert a record with issues stored as list[str]
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts)
             VALUES (?, ?, ?, ?, ?, ?)
-        """, ("conv-old", "2026-07-06T10:00:00+00:00", "approved", "Old summary", '["old issue 1", "old issue 2"]', '[]'))
+        """,
+            (
+                "conv-old",
+                "2026-07-06T10:00:00+00:00",
+                "approved",
+                "Old summary",
+                '["old issue 1", "old issue 2"]',
+                "[]",
+            ),
+        )
         conn.commit()
         conn.close()
 
@@ -251,10 +272,20 @@ class TestPersistenceStore:
                 missing_artifacts TEXT NOT NULL
             )
         """)
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts)
             VALUES (?, ?, ?, ?, ?, ?)
-        """, ("conv-old-first", "2026-07-06T10:00:00+00:00", "approved", "Old summary", '["issue 1"]', '[]'))
+        """,
+            (
+                "conv-old-first",
+                "2026-07-06T10:00:00+00:00",
+                "approved",
+                "Old summary",
+                '["issue 1"]',
+                "[]",
+            ),
+        )
         conn.commit()
         conn.close()
 
@@ -284,16 +315,38 @@ class TestPersistenceStore:
             )
         """)
         # Row 1: Valid JSON
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, ("conv-valid", "2026-07-27T10:00:00+00:00", "approved", "Valid summary", '[]', '[]', "none"))
+        """,
+            (
+                "conv-valid",
+                "2026-07-27T10:00:00+00:00",
+                "approved",
+                "Valid summary",
+                "[]",
+                "[]",
+                "none",
+            ),
+        )
 
         # Row 2: Corrupt JSON in issues column
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO reviews (conversation_id, timestamp, status, summary, issues, missing_artifacts, overall_severity)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, ("conv-corrupt", "2026-07-27T11:00:00+00:00", "rejected", "Corrupt summary", '{malformed_json', '[]', "critical"))
+        """,
+            (
+                "conv-corrupt",
+                "2026-07-27T11:00:00+00:00",
+                "rejected",
+                "Corrupt summary",
+                "{malformed_json",
+                "[]",
+                "critical",
+            ),
+        )
         conn.commit()
         conn.close()
 
@@ -345,7 +398,9 @@ class TestStoreRegressions:
         db = tmp_path / "h.db"
         save_review("c", self._verdict(), [], db_path=db)
         conn = sqlite3.connect(db)
-        conn.execute("UPDATE reviews SET issues = '[{\"text\": \"t\", \"reference\": 5}, {\"text\": \"u\", \"reference\": null}]'")
+        conn.execute(
+            'UPDATE reviews SET issues = \'[{"text": "t", "reference": 5}, {"text": "u", "reference": null}]\''
+        )
         conn.commit()
         conn.close()
         save_review("c", self._verdict(), [], db_path=db)

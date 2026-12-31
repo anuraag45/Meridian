@@ -20,44 +20,112 @@ from meridian.server import DEMO_DIR, WEB_DIR, create_server
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_JS = (WEB_DIR / "app.js").read_text(encoding="utf-8")
-HOSTILE = '<img src=x onerror=alert(1)>'
+HOSTILE = "<img src=x onerror=alert(1)>"
 
 # Fields that meridian/web/app.js reads from each API response.
 OVERVIEW_KEYS = {
-    "mode", "conversations_count", "critical_count", "contradictions_count", "requirements_total",
-    "requirements_linked", "commands_total", "commands_with_output", "evidence_distribution",
-    "conversations", "outstanding_critical", "system",
+    "mode",
+    "conversations_count",
+    "critical_count",
+    "contradictions_count",
+    "requirements_total",
+    "requirements_linked",
+    "commands_total",
+    "commands_with_output",
+    "evidence_distribution",
+    "conversations",
+    "outstanding_critical",
+    "system",
 }
 CONVERSATION_KEYS = {
-    "conversation_id", "title", "verdict", "severity", "requirements_linked", "requirements_total",
-    "commands_with_output", "commands_total", "issues_total", "distribution", "demo_badge", "demo_tagline",
+    "conversation_id",
+    "title",
+    "verdict",
+    "severity",
+    "requirements_linked",
+    "requirements_total",
+    "commands_with_output",
+    "commands_total",
+    "issues_total",
+    "distribution",
+    "demo_badge",
+    "demo_tagline",
 }
 CRITICAL_ITEM_KEYS = {"conversation_id", "text", "reference"}
 REVIEW_KEYS = {
-    "conversation_id", "verdict", "severity", "summary", "contradictions", "issues", "metrics",
-    "requirements", "evidence", "imported_reports", "artifacts", "fingerprints", "limitations",
+    "conversation_id",
+    "verdict",
+    "severity",
+    "summary",
+    "contradictions",
+    "issues",
+    "metrics",
+    "requirements",
+    "evidence",
+    "imported_reports",
+    "artifacts",
+    "fingerprints",
+    "limitations",
     "demo_badge",
 }
 ISSUE_KEYS = {"severity", "text", "reference", "action", "source"}
 REQUIREMENT_KEYS = {
-    "id", "text", "status", "plan", "task", "walkthrough", "contradictions", "match_method",
-    "match_score", "explanation", "recommended_action",
+    "id",
+    "text",
+    "status",
+    "plan",
+    "task",
+    "walkthrough",
+    "contradictions",
+    "match_method",
+    "match_score",
+    "explanation",
+    "recommended_action",
 }
-EVIDENCE_KEYS = {"command", "state", "lines", "excerpt", "suspicion_reasons", "retried_after_failure",
-                 "contradictory", "provenance"}
+EVIDENCE_KEYS = {
+    "command",
+    "state",
+    "lines",
+    "excerpt",
+    "suspicion_reasons",
+    "retried_after_failure",
+    "contradictory",
+    "provenance",
+}
 REPORT_KEYS = {"source_name", "passed", "failures", "errors", "skipped", "time_seconds", "sha256"}
 SETTINGS_KEYS = {
-    "provider", "model", "gemini_key_set", "api_key_set", "endpoint_configured", "prompt_version",
-    "python_version", "base_dir", "db_path", "db_exists", "db_size_bytes", "retention_keep", "security",
+    "provider",
+    "model",
+    "gemini_key_set",
+    "api_key_set",
+    "endpoint_configured",
+    "prompt_version",
+    "python_version",
+    "base_dir",
+    "db_path",
+    "db_exists",
+    "db_size_bytes",
+    "retention_keep",
+    "security",
 }
 SECURITY_KEYS = {
-    "bind_localhost_only", "command_execution_disabled", "xml_dtd_entity_blocked",
-    "test_db_isolation_guard", "artifact_size_limit_kib", "junit_size_limit_kib",
+    "bind_localhost_only",
+    "command_execution_disabled",
+    "xml_dtd_entity_blocked",
+    "test_db_isolation_guard",
+    "artifact_size_limit_kib",
+    "junit_size_limit_kib",
 }
 SPLIT_KEYS = {"approval", "evidence", "requirements", "performance", "failures", "failure_count"}
 APPROVAL_KEYS = {
-    "accuracy", "accuracy_ci95", "false_approval_rate", "fp_false_approvals", "expected_blocks",
-    "false_rejection_rate", "fn_false_rejections", "expected_approvals",
+    "accuracy",
+    "accuracy_ci95",
+    "false_approval_rate",
+    "fp_false_approvals",
+    "expected_blocks",
+    "false_rejection_rate",
+    "fn_false_rejections",
+    "expected_approvals",
 }
 EVIDENCE_METRIC_KEYS = {"macro_f1", "confusion_matrix", "n_labeled"}
 PERFORMANCE_KEYS = {"median_ms", "p95_ms", "p95_peak_kib"}
@@ -96,7 +164,13 @@ def has(obj, keys):
 
 def test_every_api_url_in_app_js_has_a_server_route(port):
     urls = set(re.findall(r'api\(\s*[`"](/api/[^`"?]*)', APP_JS))
-    assert urls >= {"/api/overview", "/api/history", "/api/benchmarks", "/api/settings", "/api/benchmarks/run"}
+    assert urls >= {
+        "/api/overview",
+        "/api/history",
+        "/api/benchmarks",
+        "/api/settings",
+        "/api/benchmarks/run",
+    }
     for url in urls:
         concrete = re.sub(r"\$\{[^}]*\}", "export-hidden-failure", url)
         if url.endswith(("/run", "/junit")):
@@ -164,20 +238,36 @@ def test_history_settings_and_benchmark_contract(port):
 
 def test_junit_upload_as_the_browser_sends_it(port):
     """Server side of the browser upload (body shape and headers are asserted in tests/js/dashboard.test.js)."""
-    body = json.dumps({"filename": "r.xml", "xml": '<testsuite><testcase classname="a" name="t"/></testsuite>'})
-    status, resp = call(port, "POST", "/api/review/export-hidden-failure/junit", body,
-                        {"Content-Type": "application/json"})
+    body = json.dumps(
+        {"filename": "r.xml", "xml": '<testsuite><testcase classname="a" name="t"/></testsuite>'}
+    )
+    status, resp = call(
+        port,
+        "POST",
+        "/api/review/export-hidden-failure/junit",
+        body,
+        {"Content-Type": "application/json"},
+    )
     assert status == 200
     has(resp, {"imported", "review"})
     for rep in resp["review"]["imported_reports"]:
         has(rep, REPORT_KEYS)
     # Errors must be JSON with an "error" string, which api() turns into a visible toast.
-    status, resp = call(port, "POST", "/api/review/export-hidden-failure/junit",
-                        json.dumps({"xml": "<!DOCTYPE x [<!ENTITY a 'b'>]><testsuite/>"}),
-                        {"Content-Type": "application/json"})
+    status, resp = call(
+        port,
+        "POST",
+        "/api/review/export-hidden-failure/junit",
+        json.dumps({"xml": "<!DOCTYPE x [<!ENTITY a 'b'>]><testsuite/>"}),
+        {"Content-Type": "application/json"},
+    )
     assert status == 400 and isinstance(resp["error"], str)
-    status, resp = call(port, "POST", "/api/review/export-hidden-failure/junit", "{}",
-                        {"Content-Type": "application/json", "Origin": "http://evil.example"})
+    status, resp = call(
+        port,
+        "POST",
+        "/api/review/export-hidden-failure/junit",
+        "{}",
+        {"Content-Type": "application/json", "Origin": "http://evil.example"},
+    )
     assert status == 403 and isinstance(resp["error"], str)
 
 
@@ -191,10 +281,19 @@ def test_benchmark_run_post_matches_frontend_expectations(port):
     assert "live_run" in bench["runs"]
 
 
-@pytest.mark.parametrize("sink", [
-    r"\.innerHTML", r"\.outerHTML", r"insertAdjacentHTML", r"document\.write", r"\beval\(", r"new Function",
-    r"createContextualFragment", r"javascript:",
-])
+@pytest.mark.parametrize(
+    "sink",
+    [
+        r"\.innerHTML",
+        r"\.outerHTML",
+        r"insertAdjacentHTML",
+        r"document\.write",
+        r"\beval\(",
+        r"new Function",
+        r"createContextualFragment",
+        r"javascript:",
+    ],
+)
 def test_no_html_injection_sinks_in_frontend(sink):
     for path in (WEB_DIR / "app.js", ROOT / "docs" / "app.js"):
         assert not re.search(sink, path.read_text(encoding="utf-8")), path
@@ -208,7 +307,11 @@ def test_docs_copy_mirrors_web_assets():
             f"docs/{name} is stale; regenerate with python scripts/export_static_demo.py (keep docs/vercel.json)"
         )
     docs_html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
-    for needed in ('<script src="./demo-data.js"></script>', '<script src="./app.js"></script>', 'href="./styles.css"'):
+    for needed in (
+        '<script src="./demo-data.js"></script>',
+        '<script src="./app.js"></script>',
+        'href="./styles.css"',
+    ):
         assert needed in docs_html
     # Every DOM id that app.js looks up must exist in both HTML shells.
     ids = set(re.findall(r'getElementById\("([^"$]+)"\)', APP_JS))
@@ -233,7 +336,7 @@ def test_html_shell_accessibility_basics():
 def test_mobile_sidebar_is_not_focusable_while_closed():
     """Source-text guard on the CSS rule."""
     css = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
-    mobile = css[css.index("@media (max-width: 780px)"):]
+    mobile = css[css.index("@media (max-width: 780px)") :]
     assert "visibility: hidden" in mobile and ".sidebar.open { visibility: visible" in mobile
 
 
@@ -250,8 +353,12 @@ def test_dashboard_escapes_hostile_ids_titles_and_history(tmp_path, monkeypatch)
     plan.write_text(f"# {HOSTILE} title\n" + plan.read_text(encoding="utf-8"), encoding="utf-8")
     save_review(
         conv.name,
-        Verdict("rejected", f"summary {HOSTILE}", [ScoredIssue(f"issue {HOSTILE}", "critical")],
-                fingerprints=scan(conv).fingerprints),
+        Verdict(
+            "rejected",
+            f"summary {HOSTILE}",
+            [ScoredIssue(f"issue {HOSTILE}", "critical")],
+            fingerprints=scan(conv).fingerprints,
+        ),
         [],
     )
     page = dashboard(brain)

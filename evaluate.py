@@ -95,7 +95,9 @@ def run():
                 expected_approvals=sum(good),
                 false_approvals=sum(a and not g for a, g in zip(approvals, good, strict=False)),
                 false_rejections=sum(g and not a for a, g in zip(approvals, good, strict=False)),
-                correct_labels=sum(s == label for (_, s), label in zip(CASES, labels, strict=False)),
+                correct_labels=sum(
+                    s == label for (_, s), label in zip(CASES, labels, strict=False)
+                ),
                 correct_requirement_sets=sum(coverage) if coverage else None,
                 consistent=len(CASES),
                 median_ms=round(median(latencies), 3),

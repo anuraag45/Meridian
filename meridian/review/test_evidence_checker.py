@@ -32,6 +32,7 @@ from meridian.review.evidence_checker import (
 # Fixture helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_plan(verification_plan: dict[str, list[str]]) -> ImplementationPlan:
     """Return a minimal ImplementationPlan with the given verification_plan."""
     return ImplementationPlan(
@@ -77,9 +78,7 @@ class TestExtractVerificationCommandsFromFenced:
     """Commands extracted from fenced code blocks in verification_plan."""
 
     def test_single_command_in_fence(self):
-        plan = _make_plan(
-            {"Automated Tests": ["```bash\npytest tests/ -v\n```"]}
-        )
+        plan = _make_plan({"Automated Tests": ["```bash\npytest tests/ -v\n```"]})
         cmds = extract_verification_commands(plan)
         assert cmds == ["pytest tests/ -v"]
 
@@ -95,20 +94,12 @@ class TestExtractVerificationCommandsFromFenced:
         assert cmds == ["pytest tests/ -v", "black --check app/", "ruff check app/"]
 
     def test_comment_lines_in_fence_are_skipped(self):
-        plan = _make_plan(
-            {
-                "Automated Tests": [
-                    "```bash\n# Run tests\npytest tests/\n# End\n```"
-                ]
-            }
-        )
+        plan = _make_plan({"Automated Tests": ["```bash\n# Run tests\npytest tests/\n# End\n```"]})
         cmds = extract_verification_commands(plan)
         assert cmds == ["pytest tests/"]
 
     def test_blank_lines_in_fence_are_skipped(self):
-        plan = _make_plan(
-            {"Automated Tests": ["```bash\n\npytest tests/\n\n```"]}
-        )
+        plan = _make_plan({"Automated Tests": ["```bash\n\npytest tests/\n\n```"]})
         cmds = extract_verification_commands(plan)
         assert cmds == ["pytest tests/"]
 
@@ -156,25 +147,19 @@ class TestExtractVerificationCommandsFromInline:
         assert cmds == ["pytest tests/ -v"]
 
     def test_inline_command_embedded_in_prose(self):
-        plan = _make_plan(
-            {"Automated Tests": ["Run `black --check src/` to verify formatting."]}
-        )
+        plan = _make_plan({"Automated Tests": ["Run `black --check src/` to verify formatting."]})
         cmds = extract_verification_commands(plan)
         assert cmds == ["black --check src/"]
 
     def test_multiple_inline_codes_in_one_entry(self):
         """Multiple inline spans in one bullet → multiple candidates."""
-        plan = _make_plan(
-            {"Automated Tests": ["Run `black --check .` and `ruff check .`."]}
-        )
+        plan = _make_plan({"Automated Tests": ["Run `black --check .` and `ruff check .`."]})
         cmds = extract_verification_commands(plan)
         assert cmds == ["black --check .", "ruff check ."]
 
     def test_plain_prose_bullet_is_skipped(self):
         """Bullets with no backticks produce no commands."""
-        plan = _make_plan(
-            {"Manual Verification": ["No regressions introduced."]}
-        )
+        plan = _make_plan({"Manual Verification": ["No regressions introduced."]})
         cmds = extract_verification_commands(plan)
         assert cmds == []
 
@@ -368,11 +353,7 @@ class TestCheckVerificationEvidence:
 
     def test_multiple_commands_mixed_results(self):
         plan = _make_plan(
-            {
-                "Automated Tests": [
-                    "```bash\npytest tests/ -v\nblack --check app/\n```"
-                ]
-            }
+            {"Automated Tests": ["```bash\npytest tests/ -v\nblack --check app/\n```"]}
         )
         section = _make_section(content_raw="pytest tests/ -v\n31 passed, 0 failed")
         wt = _make_walkthrough(sections=[section])
@@ -387,13 +368,7 @@ class TestCheckVerificationEvidence:
         assert check_verification_evidence(None, wt) == []
 
     def test_walkthrough_none_all_demonstrated_false(self):
-        plan = _make_plan(
-            {
-                "Automated Tests": [
-                    "```bash\npytest tests/\nmypy app/\n```"
-                ]
-            }
-        )
+        plan = _make_plan({"Automated Tests": ["```bash\npytest tests/\nmypy app/\n```"]})
         items = check_verification_evidence(plan, None)
         assert all(not item.demonstrated for item in items)
 
@@ -415,11 +390,7 @@ class TestCheckVerificationEvidence:
 
     def test_returns_evidence_items_in_extraction_order(self):
         plan = _make_plan(
-            {
-                "Automated Tests": [
-                    "```bash\npytest tests/\nblack --check .\nruff check .\n```"
-                ]
-            }
+            {"Automated Tests": ["```bash\npytest tests/\nblack --check .\nruff check .\n```"]}
         )
         wt = _make_walkthrough()
         items = check_verification_evidence(plan, wt)
@@ -461,9 +432,7 @@ class TestWordBoundaryEvidenceCheck:
     def test_standalone_match_with_punctuation_or_newline_is_true(self):
         """Standalone match followed by newline or period is demonstrated=True."""
         plan = _make_plan({"Automated Tests": ["`pytest tests/integration/`"]})
-        section = _make_section(
-            content_raw="Executed pytest tests/integration/.\nAll passed."
-        )
+        section = _make_section(content_raw="Executed pytest tests/integration/.\nAll passed.")
         wt = _make_walkthrough(sections=[section])
         items = check_verification_evidence(plan, wt)
         assert items[0].demonstrated is True
@@ -498,9 +467,7 @@ class TestFindUnparseableEntries:
         """Valid fenced code blocks and inline code spans are not reported as unparseable."""
         fenced_entry = "```bash\npytest tests/ -v\n```"
         inline_entry = "Run `pytest tests/ -v` to verify."
-        plan = _make_plan(
-            {"Automated Tests": [fenced_entry, inline_entry]}
-        )
+        plan = _make_plan({"Automated Tests": [fenced_entry, inline_entry]})
         assert find_unparseable_entries(plan) == []
 
     def test_none_or_empty_plan_returns_empty_list(self):

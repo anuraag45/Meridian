@@ -62,7 +62,9 @@ def _run_payload(sha: str, conclusion: str = "success", age_hours: float = 1.0):
 def test_github_ci_correct_commit_never_claims_command_execution():
     sha = "a" * 40
     now, payload = _run_payload(sha, "success", age_hours=0.5)
-    obs = fetch_workflow_observations("acme/repo", sha, now=now, urlopen=lambda req, timeout=10: _FakeResp(payload))
+    obs = fetch_workflow_observations(
+        "acme/repo", sha, now=now, urlopen=lambda req, timeout=10: _FakeResp(payload)
+    )
     assert len(obs) == 1
     assert obs[0].commit_matches is True
     assert obs[0].is_stale is False
@@ -75,20 +77,32 @@ def test_github_ci_correct_commit_never_claims_command_execution():
 
 def test_github_ci_incorrect_commit_failed_cancelled_stale():
     now, p_bad = _run_payload("b" * 40, "success")
-    obs_bad = fetch_workflow_observations("acme/repo", "a" * 40, now=now, urlopen=lambda req, timeout=10: _FakeResp(p_bad))
+    obs_bad = fetch_workflow_observations(
+        "acme/repo", "a" * 40, now=now, urlopen=lambda req, timeout=10: _FakeResp(p_bad)
+    )
     assert obs_bad[0].commit_matches is False
     assert summarize_ci_observations(obs_bad)["status"] == "mismatch"
 
     _, p_fail = _run_payload("a" * 40, "failure")
-    obs_fail = fetch_workflow_observations("acme/repo", "a" * 40, now=now, urlopen=lambda req, timeout=10: _FakeResp(p_fail))
+    obs_fail = fetch_workflow_observations(
+        "acme/repo", "a" * 40, now=now, urlopen=lambda req, timeout=10: _FakeResp(p_fail)
+    )
     assert summarize_ci_observations(obs_fail)["status"] == "failed"
 
     _, p_cancel = _run_payload("a" * 40, "cancelled")
-    obs_cancel = fetch_workflow_observations("acme/repo", "a" * 40, now=now, urlopen=lambda req, timeout=10: _FakeResp(p_cancel))
+    obs_cancel = fetch_workflow_observations(
+        "acme/repo", "a" * 40, now=now, urlopen=lambda req, timeout=10: _FakeResp(p_cancel)
+    )
     assert summarize_ci_observations(obs_cancel)["status"] == "cancelled"
 
     _, p_stale = _run_payload("a" * 40, "success", age_hours=72.0)
-    obs_stale = fetch_workflow_observations("acme/repo", "a" * 40, max_age_hours=24.0, now=now, urlopen=lambda req, timeout=10: _FakeResp(p_stale))
+    obs_stale = fetch_workflow_observations(
+        "acme/repo",
+        "a" * 40,
+        max_age_hours=24.0,
+        now=now,
+        urlopen=lambda req, timeout=10: _FakeResp(p_stale),
+    )
     assert obs_stale[0].is_stale is True
     assert summarize_ci_observations(obs_stale)["status"] == "stale"
 
@@ -97,6 +111,7 @@ def test_github_ci_error_handling():
     def _raise_http(code: int, headers=None):
         def _fn(req, timeout=10):
             raise urllib.error.HTTPError(req.full_url, code, "err", headers or {}, io.BytesIO(b""))
+
         return _fn
 
     with pytest.raises(GitHubCIError) as e1:
@@ -104,7 +119,9 @@ def test_github_ci_error_handling():
     assert e1.value.kind == "permission"
 
     with pytest.raises(GitHubCIError) as e2:
-        fetch_workflow_observations("acme/repo", "a" * 40, urlopen=_raise_http(403, {"X-RateLimit-Remaining": "0"}))
+        fetch_workflow_observations(
+            "acme/repo", "a" * 40, urlopen=_raise_http(403, {"X-RateLimit-Remaining": "0"})
+        )
     assert e2.value.kind == "rate_limit"
 
     with pytest.raises(GitHubCIError) as e3:
@@ -169,7 +186,9 @@ def test_multiframework_maven_gradle_and_banner():
     )
     assert banner.state == "output_supplied"
 
-    no_stdout = classify("pytest tests/billing", "Executed pytest tests/billing successfully (no stdout saved).")
+    no_stdout = classify(
+        "pytest tests/billing", "Executed pytest tests/billing successfully (no stdout saved)."
+    )
     assert no_stdout.state == "claimed"
 
 
@@ -177,7 +196,9 @@ def test_github_ci_non_object_response_is_typed_error():
     sha = "a" * 40
     for body in ([], "x", None, 5):
         with pytest.raises(GitHubCIError) as err:
-            fetch_workflow_observations("acme/repo", sha, urlopen=lambda req, timeout=10, b=body: _FakeResp(b))
+            fetch_workflow_observations(
+                "acme/repo", sha, urlopen=lambda req, timeout=10, b=body: _FakeResp(b)
+            )
         assert err.value.kind == "invalid"
 
 
@@ -186,7 +207,9 @@ def test_github_ci_tolerates_naive_timestamps_and_non_numeric_run_id():
     now, payload = _run_payload(sha)
     payload["workflow_runs"][0]["updated_at"] = "2026-12-21T11:00:00"
     payload["workflow_runs"][0]["id"] = "not-a-number"
-    obs = fetch_workflow_observations("acme/repo", sha, now=now, urlopen=lambda req, timeout=10: _FakeResp(payload))
+    obs = fetch_workflow_observations(
+        "acme/repo", sha, now=now, urlopen=lambda req, timeout=10: _FakeResp(payload)
+    )
     assert obs[0].age_hours == 1.0
     assert obs[0].run_id == 0
     assert obs[0].provenance.execution_verified is False

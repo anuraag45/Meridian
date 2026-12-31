@@ -57,6 +57,7 @@ from markdown_it.token import Token
 # Data model
 # ---------------------------------------------------------------------------
 
+
 class TaskStatus(str, Enum):
     """The execution state of a single checklist item."""
 
@@ -132,10 +133,12 @@ class TaskChecklist:
         (children included, depth-first).
         """
         result: list[TaskItem] = []
+
         def _walk(items: list[TaskItem]) -> None:
             for item in items:
                 result.append(item)
                 _walk(item.children)
+
         for section in self.sections:
             _walk(section.items)
         return result
@@ -238,6 +241,7 @@ def _extract_inline_text(inline_token: Token) -> str:
 # Token-stream walking
 # ---------------------------------------------------------------------------
 
+
 def _extract_heading_text(tokens: list[Token], i: int) -> tuple[str, int]:
     """
     Given that ``tokens[i]`` is a ``heading_open``, extract the heading text
@@ -282,7 +286,7 @@ def _parse_checklist_items(tokens: list[Token]) -> list[TaskItem]:
             # (bullet_list_open also has a level).  Depth = level // 2.
             raw_depth = tok.level
             depth = raw_depth // 2
-            parents={d:parent for d,parent in parents.items() if d<depth}
+            parents = {d: parent for d, parent in parents.items() if d < depth}
             current_item_depth = depth
             i += 1
             continue
@@ -292,13 +296,13 @@ def _parse_checklist_items(tokens: list[Token]) -> list[TaskItem]:
             m = _STATUS_RE.match(raw_content)
             if m:
                 marker = m.group(1)
-                text = raw_content[m.end():]
+                text = raw_content[m.end() :]
                 status = _parse_status(marker)
                 item = TaskItem(text=text, status=status, depth=current_item_depth)
 
                 parent = parents[max(parents)] if parents else None
                 (parent.children if parent else root_items).append(item)
-                parents[current_item_depth]=item
+                parents[current_item_depth] = item
 
             current_item_depth = None
             i += 1
@@ -317,6 +321,7 @@ def _parse_checklist_items(tokens: list[Token]) -> list[TaskItem]:
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def parse_task_checklist(file_path: str) -> TaskChecklist:
     """
@@ -418,10 +423,12 @@ if __name__ == "__main__":
 
     print(f"Title   : {checklist.title or '(none)'}")
     print(f"Sections: {len(checklist.sections)}")
-    print(f"Items   : {c['total']} total  —  "
-          f"{c['done']} done, "
-          f"{c['in_progress']} in-progress, "
-          f"{c['pending']} pending")
+    print(
+        f"Items   : {c['total']} total  —  "
+        f"{c['done']} done, "
+        f"{c['in_progress']} in-progress, "
+        f"{c['pending']} pending"
+    )
     print()
 
     for section in checklist.sections:

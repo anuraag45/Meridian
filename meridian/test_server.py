@@ -137,7 +137,9 @@ def test_uploaded_junit_reports_are_capped():
     assert state.uploaded_junit["c"] == list(range(5, MAX_UPLOADED_JUNIT_PER_CONVERSATION + 5))
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows SO_REUSEADDR allows binding a port already in use")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows SO_REUSEADDR allows binding a port already in use"
+)
 def test_serve_reports_port_in_use_without_traceback(capsys):
     with socket.socket() as busy:
         busy.bind(("127.0.0.1", 0))

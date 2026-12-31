@@ -166,11 +166,11 @@ def resolve_file_uri(uri: str) -> str:
     raw_path = parsed.path  # e.g. "/c:/project/auth.py" or "/home/user/auth.py"
     if _WINDOWS_PATH_RE.match(raw_path):
         # Strip the spurious leading slash, decode, then use backslashes.
-        no_leading = raw_path[1:]                      # "c:/project/auth.py"
-        decoded = urllib.parse.unquote(no_leading)     # percent-decode spaces etc.
-        win_path = decoded.replace("/", "\\")          # "c:\project\auth.py"
+        no_leading = raw_path[1:]  # "c:/project/auth.py"
+        decoded = urllib.parse.unquote(no_leading)  # percent-decode spaces etc.
+        win_path = decoded.replace("/", "\\")  # "c:\project\auth.py"
         # Capitalise the drive letter for conventional Windows style.
-        return win_path[0].upper() + win_path[1:]      # "C:\project\auth.py"
+        return win_path[0].upper() + win_path[1:]  # "C:\project\auth.py"
     # POSIX — just percent-decode, keep forward slashes.
     return urllib.parse.unquote(raw_path)
 
@@ -208,9 +208,14 @@ def _render_tokens_to_markdown(tokens: list[Token]) -> str:
         elif t == "inline":
             indent = "  " * max(list_depth - 1, 0)
             parts.append(f"{indent}- {tok.content}")
-        elif t in ("paragraph_open", "paragraph_close",
-                   "list_item_open", "list_item_close",
-                   "ordered_list_open", "ordered_list_close"):
+        elif t in (
+            "paragraph_open",
+            "paragraph_close",
+            "list_item_open",
+            "list_item_close",
+            "ordered_list_open",
+            "ordered_list_close",
+        ):
             pass  # structural tokens — ignore
         elif t == "html_block":
             parts.append(tok.content.rstrip())
@@ -315,16 +320,21 @@ def _split_into_sections(tokens: list[Token]) -> dict[str, list[Token]]:
 # Section parsers
 # ---------------------------------------------------------------------------
 
+
 def _parse_title(title_tokens: list[Token]) -> str:
     """Extract the plan title from the ``# …`` heading inline token."""
     if not title_tokens:
         return ""
     raw = _extract_inline_text(title_tokens[0]).strip()
     # Strip the conventional prefix "Implementation Plan - " or "Implementation Plan:"
-    for prefix in ("Implementation Plan - ", "Implementation Plan: ",
-                   "Implementation Plan -", "Implementation Plan:"):
+    for prefix in (
+        "Implementation Plan - ",
+        "Implementation Plan: ",
+        "Implementation Plan -",
+        "Implementation Plan:",
+    ):
         if raw.startswith(prefix):
-            return raw[len(prefix):].strip()
+            return raw[len(prefix) :].strip()
     return raw
 
 
@@ -504,7 +514,7 @@ def _parse_verification_plan(tokens: list[Token]) -> dict[str, list[str]]:
             i += 3
             continue
 
-        if current_sub or tok.type in ("fence","inline","list_item_open"):
+        if current_sub or tok.type in ("fence", "inline", "list_item_open"):
             current_sub = current_sub or "General"
             result.setdefault(current_sub, [])
             if tok.type == "list_item_open":
@@ -527,6 +537,7 @@ def _parse_verification_plan(tokens: list[Token]) -> dict[str, list[str]]:
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def parse_implementation_plan(file_path: str) -> ImplementationPlan:
     """
@@ -568,7 +579,14 @@ def _parse_source(source: str) -> ImplementationPlan:
     user_review = _parse_user_review(sections.get("User Review Required", []))
     open_questions = _parse_open_questions(sections.get("Open Questions", []))
     proposed_changes = _parse_proposed_changes(sections.get("Proposed Changes", []))
-    verification_plan = _parse_verification_plan([t for k,v in sections.items() if k.casefold() in ("verification plan","verification","testing") for t in v])
+    verification_plan = _parse_verification_plan(
+        [
+            t
+            for k, v in sections.items()
+            if k.casefold() in ("verification plan", "verification", "testing")
+            for t in v
+        ]
+    )
 
     return ImplementationPlan(
         title=title,
@@ -585,8 +603,7 @@ def _parse_source(source: str) -> ImplementationPlan:
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python plan_parser.py <path/to/implementation_plan.md>",
-              file=sys.stderr)
+        print("Usage: python plan_parser.py <path/to/implementation_plan.md>", file=sys.stderr)
         sys.exit(1)
 
     plan = parse_implementation_plan(sys.argv[1])

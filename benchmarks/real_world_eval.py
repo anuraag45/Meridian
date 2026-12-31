@@ -67,7 +67,9 @@ def prepare_annotation_template(source_dir: Path, output_path: Path) -> dict:
         "entries": entries,
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    output_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     return payload
 
 
@@ -91,12 +93,16 @@ def score_annotated_dataset(annotated_path: Path) -> dict:
             tp += 1
         elif not exp and pred:
             fp += 1
-            errors.append({"id": e["id"], "type": "false_approval", "notes": e.get("annotator_notes", "")})
+            errors.append(
+                {"id": e["id"], "type": "false_approval", "notes": e.get("annotator_notes", "")}
+            )
         elif not exp and not pred:
             tn += 1
         else:
             fn += 1
-            errors.append({"id": e["id"], "type": "false_rejection", "notes": e.get("annotator_notes", "")})
+            errors.append(
+                {"id": e["id"], "type": "false_rejection", "notes": e.get("annotator_notes", "")}
+            )
     return {
         "status": "evaluated",
         "n_labeled": len(labeled),
@@ -123,7 +129,10 @@ def main() -> int:
 
     if args.cmd == "prepare":
         if not args.confirm_local_import:
-            print("Refusing to scan local conversations without --confirm-local-import.", file=sys.stderr)
+            print(
+                "Refusing to scan local conversations without --confirm-local-import.",
+                file=sys.stderr,
+            )
             return 2
         res = prepare_annotation_template(args.source_dir, args.output)
         print(f"Prepared {len(res['entries'])} sanitized entries at {args.output}")

@@ -34,6 +34,33 @@ async function openWorkspace(overrides, fixtures) {
 const btn = (app) => app.$("#live-review-btn");
 const status = (app) => app.$("#live-review .live-status");
 
+test("sends demo artifacts above the previous character limit in full", async () => {
+  const fixtures = loadFixtures();
+  const text = "é".repeat(2500) + " end";
+  fixtures.reviews[CID].artifacts["walkthrough.md"].content = text;
+  const app = await openWorkspace(live(() => jsonResponse(GOOD)), fixtures);
+  btn(app).click();
+  await settle();
+  const post = app.calls.find((call) => call.opts.method === "POST");
+  assert.equal(JSON.parse(post.opts.body).walkthrough, text);
+});
+
+test("pasted text excludes demo artifacts and oversized UTF-8 is rejected", async () => {
+  const app = await openWorkspace(live(() => jsonResponse(GOOD)));
+  const input = app.$("textarea[name=plan]");
+  const submit = app.$(".live-paste button");
+  input.value = "🦊".repeat(1537);
+  submit.click();
+  assert.match(status(app).textContent, /implementation_plan.md exceeds 6 KiB/);
+  assert.equal(app.calls.filter((call) => call.opts.method === "POST").length, 0);
+  input.value = "Pasted plan";
+  submit.click();
+  await settle();
+  const post = app.calls.find((call) => call.opts.method === "POST");
+  assert.deepEqual(JSON.parse(post.opts.body), { plan: "Pasted plan", task: "", walkthrough: "" });
+  assert.match(status(app).textContent, /pasted artifacts complete/);
+});
+
 test("button is present and enabled in static demo when the endpoint is available", async () => {
   const app = await openWorkspace(live(() => jsonResponse(GOOD)));
   assert.equal(btn(app).textContent, "Run live Gemini review");

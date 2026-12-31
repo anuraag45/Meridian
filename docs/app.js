@@ -29,6 +29,7 @@
     selectSeq: 0,
     liveAvailable: null, // null = not probed yet, true/false after GET /api/live-review
     live: {}, // per conversation: { phase, result, message }
+    liveDrafts: {},
   };
 
   // Safe DOM builder: strictly uses textContent for all string children.
@@ -380,7 +381,14 @@
 
   // ---- Live Gemini review (hosted static demo only; same-origin serverless function) ----
   const LIVE_URL = "/api/live-review";
-  const LIVE_FIELD_CHARS = 2000; // well under the function's 6 KiB-per-field byte cap
+  const LIVE_FIELD_BYTES = 6 * 1024;
+  const LIVE_BODY_BYTES = 16 * 1024;
+  const LIVE_ARTIFACTS = {
+    plan: "implementation_plan.md",
+    task: "task.md",
+    walkthrough: "walkthrough.md",
+  };
+  const utf8 = new TextEncoder();
 
   async function probeLive() {
     if (state.liveAvailable !== null) return;
@@ -396,12 +404,26 @@
 
   function liveArtifactText(r, name) {
     const a = r.artifacts && r.artifacts[name];
-    return a && a.present && typeof a.content === "string" ? a.content.slice(0, LIVE_FIELD_CHARS) : "";
+    return a && a.present && typeof a.content === "string" ? a.content : "";
   }
 
-  async function runLiveReview(cid, repaint) {
+  async function runLiveReview(cid, repaint, pasted = null) {
     const r = state.review;
-    if (!r || r.conversation_id !== cid) return;
+    if (!r || r.conversation_id !== cid || state.live[cid]?.phase === "loading") return;
+    const fields = pasted || Object.fromEntries(
+      Object.entries(LIVE_ARTIFACTS).map(([field, filename]) => [field, liveArtifactText(r, filename)])
+    );
+    const body = JSON.stringify(pasted ? fields : { conversation_id: cid, ...fields });
+    const overLimit = Object.entries(fields).find(([, value]) => utf8.encode(value).length > LIVE_FIELD_BYTES);
+    const message = !Object.values(fields).some((value) => value.trim()) ? "Enter at least one artifact."
+      : overLimit ? `${LIVE_ARTIFACTS[overLimit[0]]} exceeds 6 KiB. Shorten it before running the review.`
+      : utf8.encode(body).length > LIVE_BODY_BYTES ? "The combined request exceeds 16 KiB. Shorten the artifacts before running the review."
+      : "";
+    if (message) {
+      state.live[cid] = { phase: "invalid", message };
+      repaint();
+      return;
+    }
     state.live[cid] = { phase: "loading" };
     repaint();
     let next;
@@ -409,12 +431,7 @@
       const res = await fetch(LIVE_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          conversation_id: cid,
-          plan: liveArtifactText(r, "implementation_plan.md"),
-          task: liveArtifactText(r, "task.md"),
-          walkthrough: liveArtifactText(r, "walkthrough.md"),
-        }),
+        body,
       });
       const data = await res.json().catch(() => ({}));
       if (data && (data.quota_exhausted || data.rate_limited)) next = { phase: "quota" };
@@ -424,16 +441,38 @@
     } catch (_) {
       next = { phase: "error" };
     }
-    state.live[cid] = next;
+    state.live[cid] = { ...next, pasted: Boolean(pasted) };
     repaint();
   }
 
   function renderLivePanel(cid) {
     const box = el("div", { class: "live-panel section", id: "live-review" });
+    const draft = state.liveDrafts[cid] ||= {};
+    const pasteButton = el("button", {
+      class: "btn btn-sm", type: "submit", text: "Review pasted artifacts",
+    });
+    const pasteForm = el("details", { class: "live-paste" },
+      el("summary", { text: "Paste your own artifacts" }),
+      el("form", { onsubmit: (event) => {
+        event.preventDefault();
+        runLiveReview(cid, paint, Object.fromEntries(new FormData(event.currentTarget)));
+      } },
+      el("p", { text: "Pasted text is sent to Gemini. Remove secrets and private data before submitting." }),
+      Object.entries(LIVE_ARTIFACTS).map(([field, filename]) => {
+        const input = el("textarea", {
+          name: field, rows: 3,
+          oninput: (event) => { draft[field] = event.target.value; },
+        });
+        input.value = draft[field] || "";
+        return el("label", {}, filename, input);
+      }),
+      pasteButton)
+    );
     const paint = () => {
       if (!box.isConnected) return;
       const st = state.live[cid] || { phase: "idle" };
       const busy = st.phase === "loading";
+      pasteButton.disabled = busy || !state.liveAvailable;
       const btn = el("button", {
         class: "btn btn-sm btn-primary",
         id: "live-review-btn",
@@ -446,10 +485,11 @@
       const status = el("div", { class: "live-status", role: "status", "aria-live": "polite" });
       if (!state.liveAvailable) status.textContent = "Live review is not available on this host. The precomputed result above is shown.";
       else if (busy) status.textContent = "Contacting Gemini…";
+      else if (st.phase === "invalid") status.textContent = st.message;
       else if (st.phase === "quota") status.textContent = "Live review quota reached, showing precomputed result";
       else if (st.phase === "unavailable") status.textContent = "Live review is not configured on this deployment. Showing precomputed result.";
       else if (st.phase === "error") status.textContent = "Live review failed. Showing precomputed result.";
-      else if (st.phase === "done") status.textContent = "Live review complete.";
+      else if (st.phase === "done") status.textContent = st.pasted ? "Live review of pasted artifacts complete." : "Live review complete.";
       const parts = [
         el("div", { class: "section-head" },
           el("h2", { class: "section-title", text: "Live Gemini review" }),
@@ -457,6 +497,7 @@
         ),
         status,
       ];
+      if (state.liveAvailable) parts.push(pasteForm);
       if (st.phase === "done" && st.result) {
         const d = st.result;
         parts.push(

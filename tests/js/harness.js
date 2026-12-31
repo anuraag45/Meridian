@@ -61,6 +61,7 @@ async function loadApp({ fixtures, overrides, beforeLoad } = {}) {
   const alerts = [];
   const dom = new JSDOM(INDEX_HTML, { url: "http://localhost/", runScripts: "dangerously", pretendToBeVisual: true });
   const { window } = dom;
+  window.TextEncoder = TextEncoder;
   window.alert = (m) => alerts.push(String(m));
   window.fetch = makeFetch(fx, calls, overrides);
   window.HTMLElement.prototype.scrollIntoView = () => {};

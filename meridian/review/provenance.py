@@ -103,7 +103,9 @@ def _seconds(value: str | None) -> float:
     return number if math.isfinite(number) and number > 0 else 0.0
 
 
-def parse_junit_xml(raw: bytes, *, source_name: str = "junit.xml", commit_sha: str = "") -> JUnitImport:
+def parse_junit_xml(
+    raw: bytes, *, source_name: str = "junit.xml", commit_sha: str = ""
+) -> JUnitImport:
     """Safely parse JUnit XML bytes into an unauthenticated :class:`JUnitImport`."""
     if len(raw) > MAX_REPORT_BYTES:
         raise ValueError(f"JUnit XML exceeds {MAX_REPORT_BYTES} bytes limit.")
@@ -142,7 +144,11 @@ def parse_junit_xml(raw: bytes, *, source_name: str = "junit.xml", commit_sha: s
                 tests += 1
                 total_time += _seconds(tc.attrib.get("time"))
                 child_tags = {ch.tag.split("}")[-1].lower() for ch in tc}
-                cname = f"{tc.attrib.get('classname', '')}.{tc.attrib.get('name', 'unnamed')}".strip(".")
+                cname = (
+                    f"{tc.attrib.get('classname', '')}.{tc.attrib.get('name', 'unnamed')}".strip(
+                        "."
+                    )
+                )
                 if "failure" in child_tags:
                     failures += 1
                     failed_cases.append(cname)
@@ -152,7 +158,12 @@ def parse_junit_xml(raw: bytes, *, source_name: str = "junit.xml", commit_sha: s
                 elif "skipped" in child_tags:
                     skipped += 1
         else:
-            for attr, target in (("tests", "tests"), ("failures", "failures"), ("errors", "errors"), ("skipped", "skipped")):
+            for attr, target in (
+                ("tests", "tests"),
+                ("failures", "failures"),
+                ("errors", "errors"),
+                ("skipped", "skipped"),
+            ):
                 try:
                     val = max(0, int(suite.attrib.get(attr, "0") or 0))
                 except ValueError:

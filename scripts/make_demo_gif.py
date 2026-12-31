@@ -60,9 +60,7 @@ def drive(url: str) -> list[Image.Image]:
     frames: list[Image.Image] = []
     with sync_playwright() as engine:
         browser = engine.chromium.launch(headless=True)
-        page = browser.new_page(
-            viewport={"width": WIDTH, "height": HEIGHT}, color_scheme="light"
-        )
+        page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, color_scheme="light")
         page.goto(url)
         page.get_by_role("button", name="Inspect contradiction").wait_for()
         capture(page, frames)  # 1 overview

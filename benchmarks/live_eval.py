@@ -41,7 +41,9 @@ def main() -> int:
     )
     parser.add_argument("--split", choices=("dev", "heldout"), default="heldout")
     parser.add_argument("--limit", type=int, default=6)
-    parser.add_argument("--output", type=Path, help="Output JSON path (defaults to timestamped file).")
+    parser.add_argument(
+        "--output", type=Path, help="Output JSON path (defaults to timestamped file)."
+    )
     args = parser.parse_args()
 
     if not args.confirm_live_calls:
@@ -59,7 +61,9 @@ def main() -> int:
 
     cases_path = ROOT / "benchmarks" / f"cases_{args.split}.json"
     all_cases = {c["id"]: c for c in json.loads(cases_path.read_text(encoding="utf-8"))}
-    selected = [all_cases[cid] for cid in DEFAULT_CASE_IDS if cid in all_cases][: max(1, args.limit)]
+    selected = [all_cases[cid] for cid in DEFAULT_CASE_IDS if cid in all_cases][
+        : max(1, args.limit)
+    ]
     if not selected:
         selected = list(all_cases.values())[: max(1, args.limit)]
 
@@ -85,7 +89,8 @@ def main() -> int:
                         "category": case["category"],
                         "expected_approval": case["expected_approval"],
                         "status": verdict.status,
-                        "correct": (verdict.status == "approved") == bool(case["expected_approval"]),
+                        "correct": (verdict.status == "approved")
+                        == bool(case["expected_approval"]),
                         "issues": len(verdict.issues),
                         "latency_ms": elapsed_ms,
                         "metrics": verdict.metrics,

@@ -66,7 +66,7 @@ None. All constraints are clear.
       foreign_keys=[source_run_id],
       remote_side=[id],
       backref="replay_runs",
-      lazy="joined"
+      lazy="joined",
   )
   ```
 
@@ -81,7 +81,7 @@ None. All constraints are clear.
       f["field_name"]: {
           "value": str(f["field_value"]) if f["field_value"] is not None else None,
           "confidence": f["confidence"],
-          "flagged": f["is_flagged"]
+          "flagged": f["is_flagged"],
       }
       for f in fields
   }
@@ -90,13 +90,17 @@ None. All constraints are clear.
   ```python
   validation_results = {
       "status": ext_metadata.get("validation_results", {}).get("status", "success"),
-      "errors": ext_metadata.get("validation_results", {}).get("failures", [])
+      "errors": ext_metadata.get("validation_results", {}).get("failures", []),
   }
   flagged_count = sum(1 for f in fields if f.get("is_flagged", False))
   confidence_metrics = {
-      "average_confidence": round(float(ext_metadata.get("confidence_metrics", {}).get("average_field_confidence", 0.0)), 4),
-      "minimum_confidence": round(float(ext_metadata.get("confidence_metrics", {}).get("minimum_field_confidence", 0.0)), 4),
-      "flagged_fields": flagged_count
+      "average_confidence": round(
+          float(ext_metadata.get("confidence_metrics", {}).get("average_field_confidence", 0.0)), 4
+      ),
+      "minimum_confidence": round(
+          float(ext_metadata.get("confidence_metrics", {}).get("minimum_field_confidence", 0.0)), 4
+      ),
+      "flagged_fields": flagged_count,
   }
   ```
 - Store these on the `ExtractionRun` record with `is_replay=False` and `source_run_id=None`.

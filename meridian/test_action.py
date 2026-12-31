@@ -26,7 +26,14 @@ def _data(**overrides):
         "severity": "critical",
         "summary": "1 blockers.",
         "execution_verified": False,
-        "issues": [{"severity": "critical", "text": "Incomplete task", "source": "task.md", "reference": "task.md:4"}],
+        "issues": [
+            {
+                "severity": "critical",
+                "text": "Incomplete task",
+                "source": "task.md",
+                "reference": "task.md:4",
+            }
+        ],
         "limitations": "Text cannot verify execution.",
     }
     base.update(overrides)
@@ -99,7 +106,12 @@ def test_pr_number_skips_forks_and_non_pr():
     event = {"pull_request": {"number": 7, "head": {"repo": {"full_name": "o/r"}}}}
     assert action.pr_number_from_event(event, "o/r") == 7
     assert action.pr_number_from_event(event, "other/r") is None
-    assert action.pr_number_from_event({"pull_request": {"number": 7, "head": {"repo": {"full_name": "fork/r"}}}}, "o/r") is None
+    assert (
+        action.pr_number_from_event(
+            {"pull_request": {"number": 7, "head": {"repo": {"full_name": "fork/r"}}}}, "o/r"
+        )
+        is None
+    )
     assert action.pr_number_from_event({}, "o/r") is None
 
 
@@ -165,12 +177,17 @@ def test_symlink_escaping_workspace_is_rejected(tmp_path):
 
 def test_mentions_in_artifact_text_are_neutralized():
     data = _data(
-        summary="ping @octocat and @org/team",
-        issues=[{"severity": "critical", "text": "cc @someone", "source": "task.md", "reference": "t"}],
+        summary="ping @octocat and @org/team, see #123 and https://example.org",
+        issues=[
+            {"severity": "critical", "text": "cc @someone", "source": "task.md", "reference": "t"}
+        ],
     )
-    body = action.build_comment(data, "full @report mention")
+    body = action.build_comment(data, "full @report mention at www.example.org")
     assert "@\u200boctocat" in body and "@\u200borg/team" in body and "@\u200bsomeone" in body
     assert "@\u200breport" in body
+    assert "#\u200b123" in body and "https\u200b://example.org" in body
+    assert "www\u200b.example.org" in body
+    assert action.neutralize_comment_links(body) == body
     assert not re.search(r"@(?=\w)", body)
     assert action.neutralize_mentions(action.neutralize_mentions("@a")) == "@\u200ba"
 
@@ -216,7 +233,11 @@ def test_comment_ignores_marker_from_non_bot(tmp_path):
 
     def fake_api(method, url, token, payload=None):
         calls.append(method)
-        return [{"id": 5, "user": {"type": "User"}, "body": action.MARKER}] if method == "GET" else None
+        return (
+            [{"id": 5, "user": {"type": "User"}, "body": action.MARKER}]
+            if method == "GET"
+            else None
+        )
 
     action.cmd_comment(_comment_env(tmp_path, PR_EVENT), api=fake_api)
     assert calls[-1] == "POST"
@@ -257,7 +278,9 @@ def test_action_and_workflow_yaml_shape():
     assert {"verdict", "exit-code", "report-path"} <= set(spec["outputs"])
     for step in spec["runs"]["steps"]:
         assert "run" not in step or step.get("shell")
-        assert "${{" not in step.get("run", ""), "inputs must reach shell via env, not interpolation"
+        assert "${{" not in step.get("run", ""), (
+            "inputs must reach shell via env, not interpolation"
+        )
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "meridian-review.yml").read_text())
     assert wf["permissions"] == {"contents": "read"}
     assert wf["jobs"]["meridian"]["permissions"]["pull-requests"] == "write"

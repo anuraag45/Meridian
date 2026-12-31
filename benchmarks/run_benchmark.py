@@ -49,7 +49,11 @@ def _wilson_ci(successes: int, total: int, z: float = 1.96) -> tuple[float | Non
 def _prf(tp: int, fp: int, fn: int) -> dict:
     p = tp / (tp + fp) if (tp + fp) else None
     r = tp / (tp + fn) if (tp + fn) else None
-    f1 = (2 * p * r / (p + r)) if (p is not None and r is not None and (p + r) > 0) else (0.0 if (p == 0 or r == 0) else None)
+    f1 = (
+        (2 * p * r / (p + r))
+        if (p is not None and r is not None and (p + r) > 0)
+        else (0.0 if (p == 0 or r == 0) else None)
+    )
     return {
         "tp": tp,
         "fp": fp,
@@ -76,7 +80,9 @@ def _verify_frozen(bench_dir: Path, split_name: str, path: Path) -> None:
     key = f"{split_name}_sha256"
     actual = hashlib.sha256(path.read_bytes()).hexdigest()
     if manifest.get(key) and actual != manifest[key]:
-        raise SystemExit(f"Frozen benchmark integrity mismatch for {path.name}: expected {manifest[key]}, got {actual}")
+        raise SystemExit(
+            f"Frozen benchmark integrity mismatch for {path.name}: expected {manifest[key]}, got {actual}"
+        )
 
 
 def evaluate_split(cases: list[dict], root: Path) -> dict:
@@ -131,7 +137,9 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
             t0 = time.perf_counter()
             ctx = build_review_context(conv)
             payload = to_llm_payload(ctx)
-            verdict = review(payload, cast(Any, AlwaysApprover()))  # duck-typed stub; meridian is imported lazily
+            verdict = review(
+                payload, cast(Any, AlwaysApprover())
+            )  # duck-typed stub; meridian is imported lazily
             elapsed_ms = (time.perf_counter() - t0) * 1000
             _, peak = tracemalloc.get_traced_memory()
             tracemalloc.stop()
@@ -152,7 +160,9 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
 
             case_errs: list[str] = []
             if pred_app != exp_app:
-                case_errs.append(f"approval: got {pred_app}, expected {exp_app} (status={verdict.status})")
+                case_errs.append(
+                    f"approval: got {pred_app}, expected {exp_app} (status={verdict.status})"
+                )
 
             # Evidence lookup
             ev_list = list(getattr(ctx, "evidence_check", []) or [])
@@ -161,13 +171,24 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
             if primary_cmd:
                 ev_item = next((e for e in ev_list if e.command == primary_cmd), None)
                 if ev_item is None:
-                    ev_item = next((e for e in ev_list if primary_cmd in e.command or e.command in primary_cmd), None)
+                    ev_item = next(
+                        (
+                            e
+                            for e in ev_list
+                            if primary_cmd in e.command or e.command in primary_cmd
+                        ),
+                        None,
+                    )
             elif ev_list:
                 ev_item = ev_list[0]
 
             pred_state = None
             if ev_item is not None:
-                pred_state = getattr(ev_item, "state", "mentioned" if getattr(ev_item, "demonstrated", False) else "absent")
+                pred_state = getattr(
+                    ev_item,
+                    "state",
+                    "mentioned" if getattr(ev_item, "demonstrated", False) else "absent",
+                )
 
             if "expected_evidence_state" in case:
                 exp_s = case["expected_evidence_state"]
@@ -180,7 +201,9 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
             insp = getattr(ctx, "inspection", None)
             if "expected_contradiction" in case:
                 exp_c = bool(case["expected_contradiction"])
-                pred_c = bool(getattr(insp, "contradictions", [])) or bool(ev_item and getattr(ev_item, "contradictory", False))
+                pred_c = bool(getattr(insp, "contradictions", [])) or bool(
+                    ev_item and getattr(ev_item, "contradictory", False)
+                )
                 if exp_c and pred_c:
                     con_tp += 1
                 elif not exp_c and pred_c:
@@ -218,12 +241,14 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
                     req_status_total += len(exp_reqs) - len(pred_reqs)
 
             if case_errs:
-                failures.append({
-                    "id": cid,
-                    "category": case["category"],
-                    "errors": case_errs,
-                    "notes": case.get("notes", ""),
-                })
+                failures.append(
+                    {
+                        "id": cid,
+                        "category": case["category"],
+                        "errors": case_errs,
+                        "notes": case.get("notes", ""),
+                    }
+                )
 
     # Confusion matrix for evidence states
     all_labels = sorted(set(ev_expected) | set(ev_predicted))
@@ -286,8 +311,12 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
         "requirements": {
             "n_cases": req_total_cases,
             "exact_cases": req_exact_cases,
-            "exact_case_rate": round(req_exact_cases / req_total_cases, 3) if req_total_cases else None,
-            "status_accuracy": round(req_status_correct / req_status_total, 3) if req_status_total else None,
+            "exact_case_rate": round(req_exact_cases / req_total_cases, 3)
+            if req_total_cases
+            else None,
+            "status_accuracy": round(req_status_correct / req_status_total, 3)
+            if req_status_total
+            else None,
             "status_total": req_status_total,
         },
         "performance": {
@@ -305,8 +334,15 @@ def evaluate_split(cases: list[dict], root: Path) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate a Meridian checkout on frozen benchmark splits.")
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1], help="Path to Meridian checkout.")
+    parser = argparse.ArgumentParser(
+        description="Evaluate a Meridian checkout on frozen benchmark splits."
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parents[1],
+        help="Path to Meridian checkout.",
+    )
     parser.add_argument("--split", choices=("dev", "heldout", "all"), default="all")
     parser.add_argument("--label", default="current", help="Label recorded in output JSON.")
     parser.add_argument("--output", type=Path, help="Optional JSON output path.")

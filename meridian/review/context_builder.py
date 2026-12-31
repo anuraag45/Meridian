@@ -115,7 +115,9 @@ def build_review_context(artifacts) -> ReviewContext:  # type: ignore[no-untyped
         result,
     )
     parsed: list[Any] = []
-    for (name, text), parser in zip(docs.items(), (parse_plan, parse_tasks, parse_walk), strict=False):
+    for (name, text), parser in zip(
+        docs.items(), (parse_plan, parse_tasks, parse_walk), strict=False
+    ):
         try:
             parsed.append(parser(text) if text else None)
         except (ValueError, IndexError, RecursionError, KeyError, TypeError) as exc:

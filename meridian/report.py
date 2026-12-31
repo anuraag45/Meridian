@@ -71,6 +71,7 @@ class Report:
                     if i.severity in levels
                 ],
             )
+
         def _req_label(r):
             rid = getattr(r, "id", "") or ""
             if rid and not r.text.upper().startswith(rid.upper()):
@@ -170,6 +171,7 @@ HEAD = (
 
 def fragment(report):
     a = report.inspection
+
     def esc(v):
         return html.escape(clean(v))
 

@@ -39,6 +39,7 @@ from pathlib import Path
 def _discover_conversations(base_dir: Path | None) -> list:
     """Return all conversations from the brain directory."""
     from meridian.discovery.brain_locator import list_conversations
+
     return list_conversations(base_dir)
 
 
@@ -128,7 +129,8 @@ def _format_markdown_report(results: list[dict], dry_run: bool = False) -> str:
         elif dry_run:
             missing = r.get("missing_artifacts", [])
             found = [
-                a for a in ["implementation_plan.md", "task.md", "walkthrough.md"]
+                a
+                for a in ["implementation_plan.md", "task.md", "walkthrough.md"]
                 if a not in missing
             ]
             lines.append(f"**Artifacts present:** {', '.join(found) if found else 'none'}")
@@ -214,20 +216,23 @@ def main() -> int:
         for conv in conversations:
             try:
                 from meridian.review.context_builder import build_review_context
+
                 ctx = build_review_context(conv)
                 missing = ctx.missing_artifacts
             except Exception:
                 missing = ["(error reading artifacts)"]
-            results.append({
-                "conversation_id": conv.conversation_id,
-                "timestamp": "",
-                "status": "",
-                "overall_severity": "",
-                "summary": "",
-                "issue_count": 0,
-                "missing_artifacts": missing,
-                "exception": "",
-            })
+            results.append(
+                {
+                    "conversation_id": conv.conversation_id,
+                    "timestamp": "",
+                    "status": "",
+                    "overall_severity": "",
+                    "summary": "",
+                    "issue_count": 0,
+                    "missing_artifacts": missing,
+                    "exception": "",
+                }
+            )
         print(f"Dry run complete — {len(results)} conversation(s) discovered.", file=sys.stderr)
     else:
         # Full run.

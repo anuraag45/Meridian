@@ -91,7 +91,9 @@ def fetch_workflow_observations(
     if not _SHA_RE.match(commit_sha):
         raise GitHubCIError("invalid", f"Invalid commit SHA: {commit_sha!r}")
 
-    url = f"https://api.github.com/repos/{repository}/actions/runs?head_sha={commit_sha}&per_page=20"
+    url = (
+        f"https://api.github.com/repos/{repository}/actions/runs?head_sha={commit_sha}&per_page=20"
+    )
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
@@ -107,15 +109,31 @@ def fetch_workflow_observations(
             raw = resp.read(2 * 1024 * 1024)
     except urllib.error.HTTPError as exc:
         code = getattr(exc, "code", None)
-        remaining = exc.headers.get("X-RateLimit-Remaining") if getattr(exc, "headers", None) else None
+        remaining = (
+            exc.headers.get("X-RateLimit-Remaining") if getattr(exc, "headers", None) else None
+        )
         if code == 403 and remaining == "0":
-            raise GitHubCIError("rate_limit", "GitHub API rate limit exceeded. Set a read-only GITHUB_TOKEN or retry later.", code) from None
+            raise GitHubCIError(
+                "rate_limit",
+                "GitHub API rate limit exceeded. Set a read-only GITHUB_TOKEN or retry later.",
+                code,
+            ) from None
         if code == 429:
-            raise GitHubCIError("rate_limit", "GitHub API rate limit exceeded (HTTP 429). Retry later.", code) from None
+            raise GitHubCIError(
+                "rate_limit", "GitHub API rate limit exceeded (HTTP 429). Retry later.", code
+            ) from None
         if code in (401, 403):
-            raise GitHubCIError("permission", f"GitHub API denied access (HTTP {code}). Provide a read-only token with actions:read scope.", code) from None
+            raise GitHubCIError(
+                "permission",
+                f"GitHub API denied access (HTTP {code}). Provide a read-only token with actions:read scope.",
+                code,
+            ) from None
         if code == 404:
-            raise GitHubCIError("not_found", f"Repository or workflow runs not found for {repository} (HTTP 404).", code) from None
+            raise GitHubCIError(
+                "not_found",
+                f"Repository or workflow runs not found for {repository} (HTTP 404).",
+                code,
+            ) from None
         raise GitHubCIError("network", f"GitHub API returned HTTP {code}.", code) from None
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise GitHubCIError("network", f"GitHub API unreachable: {type(exc).__name__}.") from None
@@ -212,7 +230,9 @@ def summarize_ci_observations(observations: list[GitHubWorkflowObservation]) -> 
         return {"status": "none", "warnings": ["No GitHub Actions runs found for commit."]}
     warnings: list[str] = []
     has_mismatch = any(not o.commit_matches for o in observations)
-    has_failure = any(o.conclusion in ("failure", "timed_out", "action_required") for o in observations)
+    has_failure = any(
+        o.conclusion in ("failure", "timed_out", "action_required") for o in observations
+    )
     has_cancelled = any(o.conclusion == "cancelled" for o in observations)
     has_stale = any(o.is_stale for o in observations)
     if has_mismatch:

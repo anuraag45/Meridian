@@ -62,6 +62,7 @@ from markdown_it.token import Token
 # Data model
 # ---------------------------------------------------------------------------
 
+
 @dataclasses.dataclass
 class WalkthroughSubsection:
     """
@@ -151,6 +152,7 @@ _TITLE_PREFIX_RE = re.compile(r"^Walkthrough\s*[-:]\s*", re.IGNORECASE)
 # ---------------------------------------------------------------------------
 # Token helpers  (mirror plan_parser / task_parser conventions exactly)
 # ---------------------------------------------------------------------------
+
 
 def _extract_inline_text(inline_token: Token) -> str:
     """
@@ -249,10 +251,14 @@ def _render_tokens_to_markdown(tokens: list[Token]) -> str:
                 if tok.content.strip():
                     parts.append(tok.content)
         elif t in (
-            "paragraph_open", "paragraph_close",
-            "list_item_open", "list_item_close",
-            "ordered_list_open", "ordered_list_close",
-            "bullet_list_open", "bullet_list_close",
+            "paragraph_open",
+            "paragraph_close",
+            "list_item_open",
+            "list_item_close",
+            "ordered_list_open",
+            "ordered_list_close",
+            "bullet_list_open",
+            "bullet_list_close",
         ):
             pass  # structural tokens — already handled by list_depth tracking
         elif t == "html_block":
@@ -267,6 +273,7 @@ def _render_tokens_to_markdown(tokens: list[Token]) -> str:
 # ---------------------------------------------------------------------------
 # Heading-text extraction helper
 # ---------------------------------------------------------------------------
+
 
 def _heading_text_at(tokens: list[Token], i: int) -> tuple[str, int]:
     """
@@ -286,6 +293,7 @@ def _heading_text_at(tokens: list[Token], i: int) -> tuple[str, int]:
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def parse_walkthrough(file_path: str) -> Walkthrough:
     """
@@ -341,7 +349,7 @@ def _parse_source(source: str) -> Walkthrough:
     # -----------------------------------------------------------------------
     # Pass 2 — walk tokens after the title, collecting intro and sections.
     # -----------------------------------------------------------------------
-    intro_tokens: list[Token] = tokens[:max(0,title_end_idx-3)]
+    intro_tokens: list[Token] = tokens[: max(0, title_end_idx - 3)]
     sections: list[WalkthroughSection] = []
 
     # State for the current numbered section.
@@ -371,9 +379,7 @@ def _parse_source(source: str) -> Walkthrough:
         _flush_subsection()
         if current_section is None:
             return
-        current_section.content_raw = _render_tokens_to_markdown(
-            section_direct_tokens
-        ).strip()
+        current_section.content_raw = _render_tokens_to_markdown(section_direct_tokens).strip()
         sections.append(current_section)
         current_section = None
         section_direct_tokens = []
@@ -476,8 +482,7 @@ def _parse_source(source: str) -> Walkthrough:
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python walkthrough_parser.py <path/to/walkthrough.md>",
-              file=sys.stderr)
+        print("Usage: python walkthrough_parser.py <path/to/walkthrough.md>", file=sys.stderr)
         sys.exit(1)
 
     wt = parse_walkthrough(sys.argv[1])

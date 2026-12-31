@@ -123,6 +123,7 @@ class TestNewAndModifyChangeBlocks:
     @classmethod
     def plan(cls) -> ImplementationPlan:
         return _parse_source(FULL_SAMPLE_MD)
+
     def test_change_block_count(self, plan):
         # 2 in "Core Auth" + 1 in "Tests" = 3 total
         assert len(plan.proposed_changes) == 3
@@ -258,4 +259,3 @@ class TestResolveFileUri:
         assert "file://" not in auth_block.resolved_path
         # both refer to the same logical file
         assert "auth.py" in auth_block.resolved_path
-

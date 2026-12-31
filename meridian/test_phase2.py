@@ -54,11 +54,16 @@ def test_multiline_pytest_output_and_ruff():
         "7 passed in 0.42s\n"
     )
     assert classify("pytest tests/rate_limit", text).state == "output_supplied"
-    assert classify("ruff check api/", "$ ruff check api/\nAll checks passed!").state == "output_supplied"
+    assert (
+        classify("ruff check api/", "$ ruff check api/\nAll checks passed!").state
+        == "output_supplied"
+    )
 
 
 def test_passing_summary_with_parenthetical_failure_word():
-    res = classify("pytest tests/webhooks", "$ pytest tests/webhooks\n3 passed (tested failure path)")
+    res = classify(
+        "pytest tests/webhooks", "$ pytest tests/webhooks\n3 passed (tested failure path)"
+    )
     assert res.state == "output_supplied"
 
 
@@ -69,7 +74,12 @@ def test_example_heading_persists_across_blank_line():
 
 
 def test_chained_command_and_comment_lines():
-    assert classify("pytest tests/orders", "$ pytest tests/orders && echo ok\n9 passed, 0 failed").state == "output_supplied"
+    assert (
+        classify(
+            "pytest tests/orders", "$ pytest tests/orders && echo ok\n9 passed, 0 failed"
+        ).state
+        == "output_supplied"
+    )
     assert classify("pytest tests/cache", "```sh\n# pytest tests/cache\n```").state == "absent"
 
 
@@ -82,7 +92,9 @@ def test_example_dot_com_not_treated_as_example_section():
 
 
 def test_mismatched_and_implausible_counts_flagged_suspicious():
-    r1 = classify("pytest tests/batch", "$ pytest tests/batch\ncollected 10 items\n3 passed in 0.10s")
+    r1 = classify(
+        "pytest tests/batch", "$ pytest tests/batch\ncollected 10 items\n3 passed in 0.10s"
+    )
     assert r1.suspicious is True and any("10 items" in x for x in r1.suspicion_reasons)
 
     r2 = classify("npm test -- core", "$ npm test -- core\nTests: 4 passed, 10 total")
@@ -125,7 +137,11 @@ def test_ambiguous_match_distinct_from_missing():
         },
     )
     assert any(r.status == "ambiguous" for r in ins.requirements)
-    assert all("disambiguate" in r.recommended_action or "IDs" in r.recommended_action for r in ins.requirements if r.status == "ambiguous")
+    assert all(
+        "disambiguate" in r.recommended_action or "IDs" in r.recommended_action
+        for r in ins.requirements
+        if r.status == "ambiguous"
+    )
 
 
 def test_false_denial_words_and_negated_global_claim():
@@ -244,7 +260,10 @@ def test_secret_redaction_json_aws_slack_jwt():
         ("AWS=AKIAIOSFODNN7EXAMPLE", "AKIAIOSFODNN7EXAMPLE"),
         ("slack=xoxb-1234567890-abcdef", "xoxb-1234567890-abcdef"),
         ("tok=sk-ant-api03-abcdefghijklmnopqrst", "sk-ant-api03-abcdefghijklmnopqrst"),
-        ("Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdef123456", "abcdef123456"),
+        (
+            "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdef123456",
+            "abcdef123456",
+        ),
     ]
     for raw, secret in samples:
         red = redact(raw)
@@ -302,8 +321,19 @@ def test_prompt_version_recorded_in_metrics():
         "inspection": {
             "fingerprints": insp.fingerprints,
             "issues": [],
-            "evidence": [{"command": e.command, "state": e.state, "lines": list(e.lines), "demonstrated": e.demonstrated} for e in insp.evidence],
-            "requirements": [{"plan": r.plan, "task": r.task, "walkthrough": r.walkthrough} for r in insp.requirements],
+            "evidence": [
+                {
+                    "command": e.command,
+                    "state": e.state,
+                    "lines": list(e.lines),
+                    "demonstrated": e.demonstrated,
+                }
+                for e in insp.evidence
+            ],
+            "requirements": [
+                {"plan": r.plan, "task": r.task, "walkthrough": r.walkthrough}
+                for r in insp.requirements
+            ],
         },
         "missing_artifacts": [],
     }
@@ -363,7 +393,7 @@ def test_demo_server_api_and_security(monkeypatch):
         # JUnit upload rejects XXE
         req = urllib.request.Request(
             f"{base}/api/review/payment-retry-success/junit",
-            data=json.dumps({"filename": "bad.xml", "xml": '<!DOCTYPE x><testsuite/>'}).encode(),
+            data=json.dumps({"filename": "bad.xml", "xml": "<!DOCTYPE x><testsuite/>"}).encode(),
             headers={"Content-Type": "application/json"},
             method="POST",
         )

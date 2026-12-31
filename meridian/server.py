@@ -89,12 +89,20 @@ def _read_artifact_texts(folder: Path) -> dict[str, dict]:
         try:
             raw = p.read_bytes()
             if len(raw) > 512 * 1024:
-                out[name] = {"present": False, "content": "Artifact exceeds 512 KiB display limit.", "lines": 0}
+                out[name] = {
+                    "present": False,
+                    "content": "Artifact exceeds 512 KiB display limit.",
+                    "lines": 0,
+                }
                 continue
             text = raw.decode("utf-8-sig")
             out[name] = {"present": True, "content": text, "lines": len(text.splitlines())}
         except (OSError, UnicodeDecodeError) as exc:
-            out[name] = {"present": False, "content": f"Unreadable artifact ({type(exc).__name__}).", "lines": 0}
+            out[name] = {
+                "present": False,
+                "content": f"Unreadable artifact ({type(exc).__name__}).",
+                "lines": 0,
+            }
     return out
 
 
@@ -137,9 +145,27 @@ def _demo_seed_history() -> list[dict]:
             "overall_severity": "critical",
             "summary": "Initial draft had missing walkthrough.md and incomplete REQ-2.",
             "issues": [
-                {"text": "Missing, empty or unreadable artifact", "severity": "critical", "reference": "walkthrough.md", "source": "rule", "action": "Add walkthrough.md."},
-                {"text": "Incomplete task", "severity": "critical", "reference": "task.md:4", "source": "rule", "action": "Finish REQ-2."},
-                {"text": "Requirement missing (REQ-2)", "severity": "critical", "reference": "implementation_plan.md:5", "source": "rule", "action": "Link task and walkthrough."},
+                {
+                    "text": "Missing, empty or unreadable artifact",
+                    "severity": "critical",
+                    "reference": "walkthrough.md",
+                    "source": "rule",
+                    "action": "Add walkthrough.md.",
+                },
+                {
+                    "text": "Incomplete task",
+                    "severity": "critical",
+                    "reference": "task.md:4",
+                    "source": "rule",
+                    "action": "Finish REQ-2.",
+                },
+                {
+                    "text": "Requirement missing (REQ-2)",
+                    "severity": "critical",
+                    "reference": "implementation_plan.md:5",
+                    "source": "rule",
+                    "action": "Link task and walkthrough.",
+                },
             ],
             "missing_artifacts": ["walkthrough.md"],
             "version": 3,
@@ -153,9 +179,27 @@ def _demo_seed_history() -> list[dict]:
             "overall_severity": "critical",
             "summary": "Walkthrough added, but it falsely claims completion while denying pytest tests/export and leaving REQ-2 open.",
             "issues": [
-                {"text": "Incomplete task", "severity": "critical", "reference": "task.md:4", "source": "rule", "action": "Finish REQ-2."},
-                {"text": "Verification denied — pytest tests/export", "severity": "critical", "reference": "walkthrough.md:6", "source": "rule", "action": "Run pytest tests/export and attach output."},
-                {"text": "walkthrough.md:3 claims all tasks are complete despite open items in task.md", "severity": "critical", "reference": "walkthrough.md", "source": "rule", "action": "Reconcile completion claim with task.md."},
+                {
+                    "text": "Incomplete task",
+                    "severity": "critical",
+                    "reference": "task.md:4",
+                    "source": "rule",
+                    "action": "Finish REQ-2.",
+                },
+                {
+                    "text": "Verification denied — pytest tests/export",
+                    "severity": "critical",
+                    "reference": "walkthrough.md:6",
+                    "source": "rule",
+                    "action": "Run pytest tests/export and attach output.",
+                },
+                {
+                    "text": "walkthrough.md:3 claims all tasks are complete despite open items in task.md",
+                    "severity": "critical",
+                    "reference": "walkthrough.md",
+                    "source": "rule",
+                    "action": "Reconcile completion claim with task.md.",
+                },
             ],
             "missing_artifacts": [],
             "version": 3,
@@ -207,7 +251,9 @@ class MeridianState:
                     "artifacts_present": 3 - len(insp.missing_or_unreadable),
                     "requirements_total": len(insp.requirements),
                     "requirements_linked": sum(r.status == "linked" for r in insp.requirements),
-                    "requirements_ambiguous": sum(r.status == "ambiguous" for r in insp.requirements),
+                    "requirements_ambiguous": sum(
+                        r.status == "ambiguous" for r in insp.requirements
+                    ),
                     "commands_total": len(insp.evidence),
                     "commands_with_output": sum(
                         e.state == "output_supplied" and not e.suspicious for e in insp.evidence
@@ -288,7 +334,9 @@ class MeridianState:
                 "prompt_version": PROMPT_VERSION,
                 "offline_mode": True,
                 "execution_verified": False,
-                "provider_configured": bool(os.getenv("GEMINI_API_KEY") or os.getenv("MERIDIAN_ENDPOINT")),
+                "provider_configured": bool(
+                    os.getenv("GEMINI_API_KEY") or os.getenv("MERIDIAN_ENDPOINT")
+                ),
                 "provider": os.getenv("MERIDIAN_LLM_PROVIDER", "gemini"),
             },
         }
@@ -429,14 +477,20 @@ def make_handler(state: MeridianState):
             origin = self.headers.get("Origin")
             if origin is not None:
                 origin_netloc = urlparse(origin.strip().lower()).netloc
-                if _hostname(origin_netloc) not in _LOCAL_HOSTS or (raw_host and origin_netloc != raw_host):
+                if _hostname(origin_netloc) not in _LOCAL_HOSTS or (
+                    raw_host and origin_netloc != raw_host
+                ):
                     self._send_json({"error": "Forbidden origin"}, HTTPStatus.FORBIDDEN)
                     return False
             return True
 
         def _send_method_not_allowed(self) -> None:
             self.close_connection = True
-            self._send_json({"error": "Method not allowed"}, HTTPStatus.METHOD_NOT_ALLOWED, {"Allow": "GET, POST"})
+            self._send_json(
+                {"error": "Method not allowed"},
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                {"Allow": "GET, POST"},
+            )
 
         do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _send_method_not_allowed
 
@@ -448,7 +502,10 @@ def make_handler(state: MeridianState):
                 return
             except Exception as exc:  # noqa: BLE001
                 try:
-                    self._send_json({"error": f"Internal error ({type(exc).__name__})"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+                    self._send_json(
+                        {"error": f"Internal error ({type(exc).__name__})"},
+                        HTTPStatus.INTERNAL_SERVER_ERROR,
+                    )
                 except OSError:
                     pass
 
@@ -461,7 +518,9 @@ def make_handler(state: MeridianState):
                 "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
             )
 
-        def _send_json(self, payload: dict, status: int = HTTPStatus.OK, headers: dict | None = None) -> None:
+        def _send_json(
+            self, payload: dict, status: int = HTTPStatus.OK, headers: dict | None = None
+        ) -> None:
             raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -517,7 +576,9 @@ def make_handler(state: MeridianState):
                 cid = path[len("/api/review/") :]
                 detail = state.get_review_detail(cid)
                 if detail is None:
-                    self._send_json({"error": f"Conversation '{cid}' not found"}, HTTPStatus.NOT_FOUND)
+                    self._send_json(
+                        {"error": f"Conversation '{cid}' not found"}, HTTPStatus.NOT_FOUND
+                    )
                 else:
                     self._send_json(detail)
             elif path == "/api/history":
@@ -547,7 +608,10 @@ def make_handler(state: MeridianState):
                 try:
                     self._send_json(state.run_benchmark_now())
                 except Exception as exc:
-                    self._send_json({"error": f"Benchmark failed: {type(exc).__name__}: {exc}"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+                    self._send_json(
+                        {"error": f"Benchmark failed: {type(exc).__name__}: {exc}"},
+                        HTTPStatus.INTERNAL_SERVER_ERROR,
+                    )
                 return
             if path.startswith("/api/review/") and path.endswith("/junit"):
                 cid = path[len("/api/review/") : -len("/junit")]
@@ -566,11 +630,15 @@ def make_handler(state: MeridianState):
                 try:
                     payload = json.loads(body.decode("utf-8"))
                     if not isinstance(payload, dict) or not isinstance(payload.get("xml"), str):
-                        raise ValueError('Request body must be a JSON object with a string "xml" field.')
+                        raise ValueError(
+                            'Request body must be a JSON object with a string "xml" field.'
+                        )
                     xml_text = payload["xml"]
                     filename = Path(str(payload.get("filename", "uploaded-junit.xml"))).name
                     commit_sha = str(payload.get("commit_sha", ""))[:64]
-                    rep = parse_junit_xml(xml_text.encode("utf-8"), source_name=filename, commit_sha=commit_sha)
+                    rep = parse_junit_xml(
+                        xml_text.encode("utf-8"), source_name=filename, commit_sha=commit_sha
+                    )
                     state.add_junit(cid, rep)
                     detail = state.get_review_detail(cid)
                     self._send_json({"imported": rep.provenance.summary, "review": detail})
@@ -589,7 +657,9 @@ def create_server(
     host: str = "127.0.0.1",
     port: int = 8765,
 ) -> ThreadingHTTPServer:
-    target_dir = DEMO_DIR if demo else (base_dir or Path.home() / ".gemini" / "antigravity" / "brain")
+    target_dir = (
+        DEMO_DIR if demo else (base_dir or Path.home() / ".gemini" / "antigravity" / "brain")
+    )
     state = MeridianState(target_dir, demo=demo, host=host)
     return ThreadingHTTPServer((host, port), make_handler(state))
 

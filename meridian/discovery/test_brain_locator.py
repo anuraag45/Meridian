@@ -29,6 +29,7 @@ from meridian.discovery.brain_locator import (
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_conv_dir(
     base: Path,
     name: str,
@@ -72,9 +73,7 @@ def _make_conv_dir(
 class TestListConversations:
     """list_conversations scans and sorts conversation directories."""
 
-    def test_returns_multiple_conversations_sorted_by_mtime_descending(
-        self, tmp_path: Path
-    ):
+    def test_returns_multiple_conversations_sorted_by_mtime_descending(self, tmp_path: Path):
         """
         Three conversation dirs created with slight time gaps must come back
         newest-first regardless of lexicographic directory name order.
@@ -118,9 +117,7 @@ class TestListConversations:
         # plan was created, so its path must be set
         assert result[0].implementation_plan_path is not None
 
-    def test_missing_plan_md_returns_implementation_plan_path_none(
-        self, tmp_path: Path
-    ):
+    def test_missing_plan_md_returns_implementation_plan_path_none(self, tmp_path: Path):
         """A conversation dir with no implementation_plan.md must set that field None."""
         _make_conv_dir(tmp_path, "no-plan-conv", with_plan=False, with_task=True)
 
@@ -182,9 +179,7 @@ class TestGetLatestConversation:
         result = get_latest_conversation(ghost)
         assert result is None
 
-    def test_returns_single_conversation_when_only_one_exists(
-        self, tmp_path: Path
-    ):
+    def test_returns_single_conversation_when_only_one_exists(self, tmp_path: Path):
         _make_conv_dir(tmp_path, "solo-conv", with_plan=True)
         result = get_latest_conversation(tmp_path)
         assert result is not None
@@ -199,9 +194,7 @@ class TestGetLatestConversation:
 class TestLoadPlanForConversation:
     """load_plan_for_conversation parses or returns None gracefully."""
 
-    def test_returns_none_when_implementation_plan_path_is_none(
-        self, tmp_path: Path
-    ):
+    def test_returns_none_when_implementation_plan_path_is_none(self, tmp_path: Path):
         """
         When no implementation_plan.md was found, load_plan_for_conversation
         must return None without raising.
@@ -242,9 +235,7 @@ class TestLoadPlanForConversation:
         assert result is not None
         assert result.title == "Brain Locator Test"
 
-    def test_returns_none_when_task_path_is_none_but_plan_exists(
-        self, tmp_path: Path
-    ):
+    def test_returns_none_when_task_path_is_none_but_plan_exists(self, tmp_path: Path):
         """
         task_path being None should have no effect on plan loading.
         """
@@ -312,8 +303,7 @@ class TestWalkthroughPathDetection:
     """walkthrough_path is set when walkthrough.md exists, None otherwise."""
 
     def test_walkthrough_path_set_when_file_present(self, tmp_path: Path):
-        _make_conv_dir(tmp_path, "full-conv",
-                       with_plan=True, with_task=True, with_walkthrough=True)
+        _make_conv_dir(tmp_path, "full-conv", with_plan=True, with_task=True, with_walkthrough=True)
 
         result = list_conversations(tmp_path)
 
@@ -367,4 +357,3 @@ class TestGetConversationById:
 
         result = get_conversation_by_id("conv-ghost", tmp_path)
         assert result is None
-

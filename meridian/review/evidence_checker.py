@@ -252,7 +252,9 @@ def _check_transcript_anomalies(detail: str) -> list[str]:
     reasons: list[str] = []
     if re.search(r"\b(?:0 passed|0 tests|no tests ran)\b", detail, re.I):
         reasons.append("Zero tests reported as passed/executed")
-    if re.search(r"\b(?:placeholder|simulated|fake|fabricated|for demo|mock output)\b", detail, re.I):
+    if re.search(
+        r"\b(?:placeholder|simulated|fake|fabricated|for demo|mock output)\b", detail, re.I
+    ):
         reasons.append("Transcript marked as simulated, fabricated, or placeholder")
 
     # pytest: "collected N items" vs summary counts
@@ -263,9 +265,7 @@ def _check_transcript_anomalies(detail: str) -> list[str]:
         m_fail = re.search(r"\b(\d+)\s+failed\b", detail, re.I)
         m_err = re.search(r"\b(\d+)\s+errors?\b", detail, re.I)
         m_skip = re.search(r"\b(\d+)\s+(?:skipped|deselected|xfailed|xpassed)\b", detail, re.I)
-        accounted = sum(
-            int(m.group(1)) for m in (m_pass, m_fail, m_err, m_skip) if m is not None
-        )
+        accounted = sum(int(m.group(1)) for m in (m_pass, m_fail, m_err, m_skip) if m is not None)
         if m_pass or m_fail or m_err:
             if accounted != collected and not m_skip:
                 reasons.append(f"Collected {collected} items but summary accounts for {accounted}")
@@ -279,7 +279,9 @@ def _check_transcript_anomalies(detail: str) -> list[str]:
             total = int(m_tot.group(1))
             parts = sum(
                 int(x)
-                for x in re.findall(r"\b(\d+)\s+(?:passed|failed|skipped|pending|todo)\b", seg, re.I)
+                for x in re.findall(
+                    r"\b(\d+)\s+(?:passed|failed|skipped|pending|todo)\b", seg, re.I
+                )
             )
             if parts and parts != total:
                 reasons.append(f"Test summary counts sum to {parts} but total is {total}")
@@ -314,14 +316,19 @@ def _is_extra_arg_after_command(after: str, cmd: str) -> bool:
     if re.match(r"^[/\\_-]\w", after):
         return True
     # A path-like next token (contains `/` or `\`, or has a file extension like `.py`/`.ts`, NOT trailing sentence period!)
-    if re.match(r"^\s+(?:\.{0,2}[/\\]|[a-zA-Z0-9_.-]+[/\\][a-zA-Z0-9_./\\-]*|[a-zA-Z0-9_-]+\.[a-zA-Z]{1,6}\b)", after):
+    if re.match(
+        r"^\s+(?:\.{0,2}[/\\]|[a-zA-Z0-9_.-]+[/\\][a-zA-Z0-9_./\\-]*|[a-zA-Z0-9_-]+\.[a-zA-Z]{1,6}\b)",
+        after,
+    ):
         return True
     # Check if command itself ends with a path/arg token and is immediately followed by another bare arg token
     # only if preceded by `$ ` (shell command line). Handled by caller when needed.
     return False
 
 
-def _collect_output_window(rows: list[str], start_idx: int, cmd: str, fence_end_flags: list[bool]) -> tuple[str, int]:
+def _collect_output_window(
+    rows: list[str], start_idx: int, cmd: str, fence_end_flags: list[bool]
+) -> tuple[str, int]:
     """Collect up to 15 subsequent output lines belonging to a command invocation."""
     out_lines: list[str] = []
     seen_nonblank = False
@@ -334,13 +341,18 @@ def _collect_output_window(rows: list[str], start_idx: int, cmd: str, fence_end_
             # Also bridge one internal blank line inside multi-line runner output (e.g. pytest
             # blank line between `collected N items` and progress/summary) if a summary hasn't appeared.
             if seen_nonblank:
-                has_summary = bool(_STRONG_PASS_RE.search("\n".join(out_lines)) or _STRONG_FAIL_RE.search("\n".join(out_lines)))
+                has_summary = bool(
+                    _STRONG_PASS_RE.search("\n".join(out_lines))
+                    or _STRONG_FAIL_RE.search("\n".join(out_lines))
+                )
                 nxt = rows[i + 1].strip() if i + 1 < len(rows) else ""
                 looks_like_cont = bool(
                     nxt
                     and (
                         _OUTPUT_SIGNAL_RE.search(nxt)
-                        or re.match(r"^(?:tests/|src/|pkg/|\S+\.py\b|\S+\.ts\b|running\s+\d+)", nxt, re.I)
+                        or re.match(
+                            r"^(?:tests/|src/|pkg/|\S+\.py\b|\S+\.ts\b|running\s+\d+)", nxt, re.I
+                        )
                     )
                 )
                 if not has_summary and looks_like_cont:
@@ -360,14 +372,20 @@ def _collect_output_window(rows: list[str], start_idx: int, cmd: str, fence_end_
             re.I,
         ):
             break
-        if not seen_nonblank and not _OUTPUT_SIGNAL_RE.search(raw) and not re.match(
-            r"^(?:===+|----+|\.\.\.|rootdir:|platform\b|plugins:|running\s+\d+\s+tests|tests/|src/|Test Suites:|Duration\b|collected\b|\[INFO\]|> Task\b)",
-            raw,
-            re.I,
+        if (
+            not seen_nonblank
+            and not _OUTPUT_SIGNAL_RE.search(raw)
+            and not re.match(
+                r"^(?:===+|----+|\.\.\.|rootdir:|platform\b|plugins:|running\s+\d+\s+tests|tests/|src/|Test Suites:|Duration\b|collected\b|\[INFO\]|> Task\b)",
+                raw,
+                re.I,
+            )
         ):
             break
         # Avoid capturing a plain English denial sentence as command output
-        if _DENIAL_RE.search(_POSITIVE_NEGATION_RE.sub("", raw)) and not _OUTPUT_SIGNAL_RE.search(raw):
+        if _DENIAL_RE.search(_POSITIVE_NEGATION_RE.sub("", raw)) and not _OUTPUT_SIGNAL_RE.search(
+            raw
+        ):
             break
         out_lines.append(raw)
         seen_nonblank = True
@@ -380,9 +398,7 @@ def classify(cmd: str, text: str) -> EvidenceItem:
     if not cmd or not text:
         return result
 
-    pattern = re.compile(
-        r"(?<![\w./\\-])" + re.escape(cmd) + r"(?=$|[\s\x60,!?;:)]+|\.(?:\s|$))"
-    )
+    pattern = re.compile(r"(?<![\w./\\-])" + re.escape(cmd) + r"(?=$|[\s\x60,!?;:)]+|\.(?:\s|$))")
     rows = text.splitlines()
     attempts: list[dict] = []
     suspicion_reasons: list[str] = []
@@ -462,7 +478,9 @@ def classify(cmd: str, text: str) -> EvidenceItem:
             # If the planned command does not itself start with `python -m`, skip `python -m <cmd>`?
             # Actually `python -m pytest tests/x` is legitimately running `pytest tests/x` when no extra args follow,
             # EXCEPT preserve legacy safeguard if `python -m` wasn't expected? Only skip echo/sudo/printf.
-            if re.search(r"python\d*(?:\.\d+)?\s+-m\s+$", before, re.I) and not cmd.startswith("python"):
+            if re.search(r"python\d*(?:\.\d+)?\s+-m\s+$", before, re.I) and not cmd.startswith(
+                "python"
+            ):
                 continue
 
             # If this is a shell invocation (`$ ...`), reject extra trailing arg tokens like `cmd extra`
@@ -510,7 +528,12 @@ def classify(cmd: str, text: str) -> EvidenceItem:
 
             # Strip negated-failure phrases and parenthetical remarks like "(no stdout saved)" before checking denial.
             cleaned_clause = _POSITIVE_NEGATION_RE.sub("", clause)
-            cleaned_clause = re.sub(r"\(\s*no\s+(?:stdout|output|logs?)\s*(?:saved|captured|attached)?\s*\)", "", cleaned_clause, flags=re.I)
+            cleaned_clause = re.sub(
+                r"\(\s*no\s+(?:stdout|output|logs?)\s*(?:saved|captured|attached)?\s*\)",
+                "",
+                cleaned_clause,
+                flags=re.I,
+            )
             # Strip parenthetical notes when testing failure so "(tested failure path)" doesn't invert a pass
             fail_check_detail = _PARENTHETICAL_RE.sub("", detail)
             fail_check_detail = _ZERO_COUNT_RE.sub("", fail_check_detail)
@@ -518,7 +541,9 @@ def classify(cmd: str, text: str) -> EvidenceItem:
             has_strong_fail = bool(_STRONG_FAIL_RE.search(fail_check_detail))
             has_strong_pass = bool(_STRONG_PASS_RE.search(detail))
             # Check whether this is a bare failure phrase without pass count
-            has_soft_fail = bool(_SOFT_FAIL_RE.search(_POSITIVE_NEGATION_RE.sub("", fail_check_detail)))
+            has_soft_fail = bool(
+                _SOFT_FAIL_RE.search(_POSITIVE_NEGATION_RE.sub("", fail_check_detail))
+            )
 
             is_success_claim = False
             if in_example_here:
@@ -536,13 +561,23 @@ def classify(cmd: str, text: str) -> EvidenceItem:
             elif has_real_output and has_strong_pass:
                 state = "output_supplied"
             elif has_strong_pass and (
-                re.search(r"\b(\d+\s+passed|exit\s+(?:code\s+)?0|All checks passed|no issues found|Tests run:\s*[1-9]\d*|BUILD SUCCESS(?:FUL)?)\b", clause, re.I)
+                re.search(
+                    r"\b(\d+\s+passed|exit\s+(?:code\s+)?0|All checks passed|no issues found|Tests run:\s*[1-9]\d*|BUILD SUCCESS(?:FUL)?)\b",
+                    clause,
+                    re.I,
+                )
                 or has_real_output
             ):
                 state = "output_supplied"
-            elif _CLAIM_RE.search(clause) or before.lstrip().endswith("$ ") or _POSITIVE_NEGATION_RE.search(clause):
+            elif (
+                _CLAIM_RE.search(clause)
+                or before.lstrip().endswith("$ ")
+                or _POSITIVE_NEGATION_RE.search(clause)
+            ):
                 state = "claimed"
-                if re.search(r"\b(passed|succeeded|verified)\b", clause, re.I) or _POSITIVE_NEGATION_RE.search(clause):
+                if re.search(
+                    r"\b(passed|succeeded|verified)\b", clause, re.I
+                ) or _POSITIVE_NEGATION_RE.search(clause):
                     is_success_claim = True
             else:
                 state = "mentioned"
@@ -556,7 +591,9 @@ def classify(cmd: str, text: str) -> EvidenceItem:
                     "state": state,
                     "has_output": has_real_output,
                     "is_success_claim": is_success_claim,
-                    "excerpt": (line + ("\n" + output_text.splitlines()[0] if has_real_output else ""))[:240],
+                    "excerpt": (
+                        line + ("\n" + output_text.splitlines()[0] if has_real_output else "")
+                    )[:240],
                 }
             )
             if len(refs) < 32 and (i + 1) not in refs:
@@ -600,12 +637,21 @@ def classify(cmd: str, text: str) -> EvidenceItem:
     result.retried_after_failure = retried_after_failure
     if attempts:
         if retried_after_failure and len(attempts) > 1:
-            result.excerpt = (attempts[0]["excerpt"] + "\n→ retry:\n" + attempts[-1]["excerpt"])[:400]
+            result.excerpt = (attempts[0]["excerpt"] + "\n→ retry:\n" + attempts[-1]["excerpt"])[
+                :400
+            ]
         else:
-            result.excerpt = attempts[-1]["excerpt"] if has_failed and not retried_after_failure else attempts[0]["excerpt"]
+            result.excerpt = (
+                attempts[-1]["excerpt"]
+                if has_failed and not retried_after_failure
+                else attempts[0]["excerpt"]
+            )
     result.contradictory = contradictory
     result.suspicious = result.suspicious or result.contradictory
-    if result.contradictory and "Conflicting reports for command in walkthrough" not in suspicion_reasons:
+    if (
+        result.contradictory
+        and "Conflicting reports for command in walkthrough" not in suspicion_reasons
+    ):
         suspicion_reasons.append("Conflicting reports for command in walkthrough")
     result.suspicion_reasons = tuple(suspicion_reasons)
 

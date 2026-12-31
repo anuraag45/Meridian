@@ -3,10 +3,9 @@
 ![Meridian demo: overview, Inspect contradiction, highlighted walkthrough.md:6, evidence explorer, evaluation lab](examples/screenshots/demo.gif)
 
 [![CI](https://github.com/anuraag45/Meridian/actions/workflows/test.yml/badge.svg)](https://github.com/anuraag45/Meridian/actions/workflows/test.yml)
-![Tests: 537 Python + 46 JS](https://img.shields.io/badge/tests-537%20python%20%2B%2046%20js-brightgreen)
 ![Python 3.10 | 3.11](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)
 
-**Meridian checks whether an AI coding agent's completion claims are supported by its own artifacts and evidence.**
+**Meridian is a local-first tool with tests and CI. It checks whether an AI coding agent's completion claims are supported by its artifacts and evidence.**
 
 Coding agents write confident walkthroughs. Sometimes they claim *"all tasks are complete"* while leaving checklist items unchecked, paraphrasing away planned requirements, or quietly skipping the test suite. Meridian cross-checks `implementation_plan.md`, `task.md`, and `walkthrough.md` to catch contradictions, missing requirements, unverified claims, and suspicious test transcripts—before a human approves or pushes the change.
 
@@ -45,12 +44,12 @@ Additional views: [Traceability Matrix](examples/screenshots/traceability-deskto
 
 ## Live Gemini on the hosted demo
 
-The hosted static demo can run one real Gemini review on the sanitized demo artifacts. The button "Run live Gemini review" appears in the Review Workspace only in static-demo mode. It sends the plan, task and walkthrough text to the same-origin serverless function `docs/api/live-review.js` (source: `scripts/api/live-review.js`), which calls the Gemini REST API.
+The hosted demo's Review Workspace can review the selected sample or text you paste into the plan, task, and walkthrough fields. The serverless function at `docs/api/live-review.js` sends this text to Gemini. Remove secrets and private data before submitting pasted text.
 
 - **Output is labelled** `LIVE LLM OUTPUT (Gemini, not verified)` and always carries `execution_verified: false`. The precomputed deterministic result stays visible.
 - **Key handling:** the key lives only in the Vercel environment variable `GEMINI_API_KEY` (Vercel dashboard > Project > Settings > Environment Variables, then redeploy). It is never committed, logged, or sent to the browser. This repository is public, so a CI test (`tests/test_no_secrets.py`) fails if a key-shaped string is tracked.
 - **Deployment:** set the Vercel Project Root Directory to `docs/` so `docs/api/*` deploys as a function. Without the variable, or on GitHub Pages, the button is disabled with an explanation and the demo works as before.
-- **Limits:** the model and prompt are fixed server-side, request bodies are capped at 16 KiB (6 KiB per artifact), and best-effort in-memory limits apply (5 per minute and 20 per hour per IP, 200 per day overall). Limits are per warm instance and reset on cold starts. On free-tier quota exhaustion or rate limiting the UI shows "Live review quota reached, showing precomputed result".
+- **Limits:** the model and prompt are fixed server-side. The workspace accepts up to 6 KiB of UTF-8 per artifact and 16 KiB for the encoded request. It asks you to shorten oversized input before sending. Best-effort rate limits are 5 per minute and 20 per hour per IP and 200 per day overall, per warm instance. On quota exhaustion or rate limiting, the sample's precomputed result remains visible.
 
 ## Architecture
 

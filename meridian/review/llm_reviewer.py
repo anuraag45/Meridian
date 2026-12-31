@@ -119,8 +119,12 @@ class GeminiProvider(ReviewProvider):
         usage = getattr(response, "usage_metadata", None)
         self.tokens = getattr(usage, "total_token_count", None) if usage is not None else None
         self.last_usage = {
-            "prompt_tokens": getattr(usage, "prompt_token_count", None) if usage is not None else None,
-            "completion_tokens": getattr(usage, "candidates_token_count", None) if usage is not None else None,
+            "prompt_tokens": getattr(usage, "prompt_token_count", None)
+            if usage is not None
+            else None,
+            "completion_tokens": getattr(usage, "candidates_token_count", None)
+            if usage is not None
+            else None,
             "total_tokens": self.tokens,
         }
         content = response.text
@@ -442,7 +446,11 @@ def _parse_verdict(raw_json: str) -> Verdict:
             raise ValueError("Invalid finding text")
         scored_issues.append(
             ScoredIssue(
-                text, cast(Literal["critical", "moderate", "minor"], severity), item.get("reference", ""), item.get("action", ""))
+                text,
+                cast(Literal["critical", "moderate", "minor"], severity),
+                item.get("reference", ""),
+                item.get("action", ""),
+            )
         )
 
     if status in ("changes_requested", "rejected") and not scored_issues:
@@ -938,6 +946,5 @@ def review(payload: dict, provider: ReviewProvider | None = None) -> Verdict:
         last_error_details = f"{type(last_error).__name__}: {last_error}"
 
     raise RuntimeError(
-        "The LLM did not return a valid structured verdict. "
-        f"Last error: {last_error_details}"
+        f"The LLM did not return a valid structured verdict. Last error: {last_error_details}"
     )

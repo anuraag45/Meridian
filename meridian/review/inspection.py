@@ -23,18 +23,91 @@ MALFORMED_TASK = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[.\](?:\s|$)")
 IDENT = re.compile(r"\b(?:REQ|FR|AC|R)[-_]?\d+[A-Za-z]?\b", re.I)
 # General ticket/requirement ID prefix allowed at start of requirement lines (e.g. ENG-42, DEVL-1, FEAT-9).
 _GENERIC_ID_PREFIX_RE = re.compile(r"^([A-Z][A-Z0-9]{1,6}[-_]\d+[A-Za-z]?)\b")
-_EXCLUDED_ID_PREFIXES = frozenset({"UTF", "SHA", "MD", "HTTP", "TLS", "SSL", "AES", "RSA", "ISO", "RFC", "PEP", "CVE", "PY", "NODE", "WIN", "ERR"})
+_EXCLUDED_ID_PREFIXES = frozenset(
+    {
+        "UTF",
+        "SHA",
+        "MD",
+        "HTTP",
+        "TLS",
+        "SSL",
+        "AES",
+        "RSA",
+        "ISO",
+        "RFC",
+        "PEP",
+        "CVE",
+        "PY",
+        "NODE",
+        "WIN",
+        "ERR",
+    }
+)
 
 # Stopwords for lexical paraphrase matching (zero external ML dependencies).
 _REQ_STOPWORDS = frozenset(
     {
-        "a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "at", "by",
-        "with", "from", "as", "is", "are", "was", "were", "be", "been", "being",
-        "that", "this", "these", "those", "it", "its", "via", "into", "over",
-        "now", "all", "new", "req", "fr", "ac", "done", "complete", "completed",
-        "implemented", "implement", "added", "add", "update", "updated", "fix",
-        "fixed", "support", "supported", "enable", "enabled", "build", "create",
-        "use", "using", "make", "work", "working", "cleanly", "reliably",
+        "a",
+        "an",
+        "the",
+        "and",
+        "or",
+        "for",
+        "to",
+        "of",
+        "in",
+        "on",
+        "at",
+        "by",
+        "with",
+        "from",
+        "as",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "that",
+        "this",
+        "these",
+        "those",
+        "it",
+        "its",
+        "via",
+        "into",
+        "over",
+        "now",
+        "all",
+        "new",
+        "req",
+        "fr",
+        "ac",
+        "done",
+        "complete",
+        "completed",
+        "implemented",
+        "implement",
+        "added",
+        "add",
+        "update",
+        "updated",
+        "fix",
+        "fixed",
+        "support",
+        "supported",
+        "enable",
+        "enabled",
+        "build",
+        "create",
+        "use",
+        "using",
+        "make",
+        "work",
+        "working",
+        "cleanly",
+        "reliably",
     }
 )
 
@@ -581,6 +654,7 @@ def analyze(
         ambiguous_notes: list[str] = []
 
         if explicit_id:
+
             def _id_hit(value: str, token: str = token) -> bool:
                 return bool(token) and f" {token} " in f" {value} "
 
@@ -609,8 +683,12 @@ def analyze(
                     match_method = "paraphrase"
 
                 # Check if this requirement participates in any ambiguous match
-                amb_t = [checklist[ti][0] for ti, reqset in ambiguous_task_reqs.items() if ri in reqset]
-                amb_c = [narrative[ni][0] for ni, reqset in ambiguous_claim_reqs.items() if ri in reqset]
+                amb_t = [
+                    checklist[ti][0] for ti, reqset in ambiguous_task_reqs.items() if ri in reqset
+                ]
+                amb_c = [
+                    narrative[ni][0] for ni, reqset in ambiguous_claim_reqs.items() if ri in reqset
+                ]
                 if amb_t or amb_c:
                     if not related and not claims:
                         match_method = "ambiguous"
@@ -624,9 +702,7 @@ def analyze(
 
         denied_rows = [row for row in claims if _REQ_DENIAL_RE.search(row[2])]
         affirm_rows = [
-            row
-            for row in claims
-            if row not in denied_rows and _REQ_AFFIRM_RE.search(row[2])
+            row for row in claims if row not in denied_rows and _REQ_AFFIRM_RE.search(row[2])
         ]
         denied = denied_rows[0] if denied_rows else None
         claim = denied or (claims[0] if claims else None)
@@ -663,21 +739,31 @@ def analyze(
             rec_action = "Assign unique requirement IDs (e.g. REQ-1) in plan, task checklist, and walkthrough."
         elif status == "partial":
             if denied:
-                explanation = f"Walkthrough line {denied[0]} reports requirement incomplete or deferred."
+                explanation = (
+                    f"Walkthrough line {denied[0]} reports requirement incomplete or deferred."
+                )
                 rec_action = "Complete the requirement or reconcile task.md and walkthrough.md."
             elif task and not claim:
                 explanation = f"Found task.md:{task[0]} ({task[2]}) but no walkthrough claim."
-                rec_action = "Add a walkthrough statement referencing this requirement and its verification."
+                rec_action = (
+                    "Add a walkthrough statement referencing this requirement and its verification."
+                )
             elif claim and not task:
-                explanation = f"Found walkthrough.md:{claim[0]} but no matching checklist item in task.md."
+                explanation = (
+                    f"Found walkthrough.md:{claim[0]} but no matching checklist item in task.md."
+                )
                 rec_action = "Add a corresponding checklist item to task.md."
             else:
-                assert task is not None  # partial requires a task or claim; neither earlier branch matched
+                assert (
+                    task is not None
+                )  # partial requires a task or claim; neither earlier branch matched
                 explanation = f"Task task.md:{task[0]} is {task[2]} (not done)."
                 rec_action = "Finish the task or update agreed scope."
         else:
             explanation = "No matching checklist item or walkthrough claim found."
-            rec_action = "Link a completed task and walkthrough claim with a matching ID or clear wording."
+            rec_action = (
+                "Link a completed task and walkthrough claim with a matching ID or clear wording."
+            )
 
         result.requirements.append(
             Requirement(

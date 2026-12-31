@@ -19,8 +19,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--format", choices=("json", "plain", "markdown", "html"), default="json")
-    parser.add_argument("--junit", action="append", default=[], type=Path, help="Import JUnit XML test report (unauthenticated).")
-    parser.add_argument("--commit", default="", help="Optional commit SHA associated with imported reports.")
+    parser.add_argument(
+        "--junit",
+        action="append",
+        default=[],
+        type=Path,
+        help="Import JUnit XML test report (unauthenticated).",
+    )
+    parser.add_argument(
+        "--commit", default="", help="Optional commit SHA associated with imported reports."
+    )
     args = parser.parse_args()
     import sys
 

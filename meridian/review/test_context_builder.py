@@ -67,6 +67,7 @@ This walkthrough documents context assembly.
 # Helper
 # ---------------------------------------------------------------------------
 
+
 def _make_artifacts(
     tmp_path: Path,
     conv_id: str = "test-conv",
@@ -122,9 +123,7 @@ class TestBuildReviewContextAllPresent:
     @classmethod
     def ctx(cls, tmp_path_factory) -> ReviewContext:
         tmp = tmp_path_factory.mktemp("all-present")
-        arts = _make_artifacts(
-            tmp, with_plan=True, with_task=True, with_walkthrough=True
-        )
+        arts = _make_artifacts(tmp, with_plan=True, with_task=True, with_walkthrough=True)
         return build_review_context(arts)
 
     def test_conversation_id_preserved(self, ctx):
@@ -233,9 +232,7 @@ class TestToLlmPayload:
     """to_llm_payload produces a valid, json.dumps-able dict."""
 
     def test_full_payload_is_json_serialisable(self, tmp_path):
-        arts = _make_artifacts(
-            tmp_path, with_plan=True, with_task=True, with_walkthrough=True
-        )
+        arts = _make_artifacts(tmp_path, with_plan=True, with_task=True, with_walkthrough=True)
         ctx = build_review_context(arts)
         payload = to_llm_payload(ctx)
         serialised = json.dumps(payload)  # must not raise
@@ -286,9 +283,7 @@ class TestToLlmPayload:
         assert "sections" in payload["tasks"]
 
     def test_walkthrough_dict_has_intro_key(self, tmp_path):
-        arts = _make_artifacts(
-            tmp_path, conv_id="wt-dict", with_walkthrough=True
-        )
+        arts = _make_artifacts(tmp_path, conv_id="wt-dict", with_walkthrough=True)
         ctx = build_review_context(arts)
         payload = to_llm_payload(ctx)
         assert payload["walkthrough"] is not None
@@ -389,6 +384,7 @@ class TestEvidenceCheckIntegration:
         wt_path = conv_dir / "walkthrough.md"
         wt_path.write_text(_WALKTHROUGH_WITH_PYTEST_MD, encoding="utf-8")
         from meridian.discovery.brain_locator import ConversationArtifacts
+
         arts = ConversationArtifacts(
             conversation_id="ev-conv",
             brain_dir=conv_dir,
@@ -424,9 +420,7 @@ class TestEvidenceCheckIntegration:
 
     def test_evidence_check_empty_when_no_commands_in_plan(self, tmp_path):
         """A plan with no verification commands produces an empty evidence_check."""
-        arts = _make_artifacts(
-            tmp_path, conv_id="no-cmds", with_plan=True, with_walkthrough=True
-        )
+        arts = _make_artifacts(tmp_path, conv_id="no-cmds", with_plan=True, with_walkthrough=True)
         ctx = build_review_context(arts)
         # _PLAN_MD has no fenced blocks or inline commands in verification_plan
         assert isinstance(ctx.evidence_check, list)

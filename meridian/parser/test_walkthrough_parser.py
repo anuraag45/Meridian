@@ -135,6 +135,7 @@ Body of sub two.
 # TestTitleExtraction
 # ---------------------------------------------------------------------------
 
+
 class TestTitleExtraction:
     """Title is stripped of the 'Walkthrough - ' prefix."""
 
@@ -158,6 +159,7 @@ class TestTitleExtraction:
 # ---------------------------------------------------------------------------
 # TestIntroExtraction
 # ---------------------------------------------------------------------------
+
 
 class TestIntroExtraction:
     """Intro paragraph(s) between h1 and first ## are captured."""
@@ -187,18 +189,17 @@ class TestIntroExtraction:
         # turning plain intro prose into spurious bullet list items.
         wt = _parse_source(FULL_WALKTHROUGH_MD)
         assert not wt.intro.startswith("- "), (
-            "intro must not start with a bullet marker ('- '); "
-            f"got: {wt.intro[:60]!r}"
+            f"intro must not start with a bullet marker ('- '); got: {wt.intro[:60]!r}"
         )
         assert "\n- " not in wt.intro, (
-            "intro must contain no fabricated bullet markers ('\\n- '); "
-            f"got: {wt.intro!r}"
+            f"intro must contain no fabricated bullet markers ('\\n- '); got: {wt.intro!r}"
         )
 
 
 # ---------------------------------------------------------------------------
 # TestSectionParsing
 # ---------------------------------------------------------------------------
+
 
 class TestSectionParsing:
     """Numbered ## sections are correctly extracted."""
@@ -244,6 +245,7 @@ class TestSectionParsing:
 # TestSubsectionParsing
 # ---------------------------------------------------------------------------
 
+
 class TestSubsectionParsing:
     """Lettered ### subsections are correctly extracted."""
 
@@ -287,6 +289,7 @@ class TestSubsectionParsing:
 # TestFencedCodeBlockPreservation
 # ---------------------------------------------------------------------------
 
+
 class TestFencedCodeBlockPreservation:
     """Fenced code blocks are preserved verbatim inside content_raw."""
 
@@ -324,6 +327,7 @@ class TestFencedCodeBlockPreservation:
 # TestMarkdownLinkPreservation
 # ---------------------------------------------------------------------------
 
+
 class TestMarkdownLinkPreservation:
     """Markdown links inside body content are preserved verbatim."""
 
@@ -349,6 +353,7 @@ class TestMarkdownLinkPreservation:
 # ---------------------------------------------------------------------------
 # TestDirectSectionContent (section with no lettered subsections)
 # ---------------------------------------------------------------------------
+
 
 class TestDirectSectionContent:
     """Sections with no ### subsections populate content_raw directly."""
@@ -380,6 +385,7 @@ class TestDirectSectionContent:
 # ---------------------------------------------------------------------------
 # TestEdgeCases
 # ---------------------------------------------------------------------------
+
 
 class TestEdgeCases:
     """Empty and minimal inputs are handled without raising."""
@@ -415,6 +421,7 @@ class TestEdgeCases:
 # ---------------------------------------------------------------------------
 # TestDataclassContract
 # ---------------------------------------------------------------------------
+
 
 class TestDataclassContract:
     """Walkthrough dataclasses can be round-tripped via asdict."""

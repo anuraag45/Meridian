@@ -20,7 +20,9 @@ def main() -> int:
         return 1
     names = zipfile.ZipFile(wheels[0]).namelist()
     missing = [n for n in REQUIRED if n not in names]
-    tests = [n for n in names if n.rsplit("/", 1)[-1].startswith("test_") or n.endswith("/conftest.py")]
+    tests = [
+        n for n in names if n.rsplit("/", 1)[-1].startswith("test_") or n.endswith("/conftest.py")
+    ]
     if missing or tests:
         print(f"wheel is missing {missing}; wheel contains test files {tests}")
         return 1

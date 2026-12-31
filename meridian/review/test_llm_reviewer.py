@@ -42,6 +42,7 @@ from meridian.review.llm_reviewer import (
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_api_response(content: str) -> MagicMock:
     """
     Build a fake Gemini GenerateContentResponse object whose text property
@@ -64,9 +65,7 @@ def _valid_verdict_json(
                 issues_list.append({"text": item, "severity": "minor"})
             else:
                 issues_list.append(item)
-    return json.dumps(
-        {"status": status, "summary": summary, "issues": issues_list}
-    )
+    return json.dumps({"status": status, "summary": summary, "issues": issues_list})
 
 
 # ---------------------------------------------------------------------------
@@ -209,7 +208,9 @@ class TestRetryBehaviour:
         bad_status = _make_api_response(
             json.dumps({"status": "maybe", "summary": "hmm", "issues": []})
         )
-        good = _make_api_response(_valid_verdict_json("rejected", "After retry.", ["Security risk"]))
+        good = _make_api_response(
+            _valid_verdict_json("rejected", "After retry.", ["Security risk"])
+        )
 
         mock_client = MagicMock()
         mock_client.models.generate_content.side_effect = [bad_status, good]
@@ -235,7 +236,9 @@ class TestRetryBehaviour:
 
     def test_retry_succeeds_after_api_error(self, env):
         """First call raises APIError, second returns valid — review() succeeds."""
-        body = {"error": {"message": "Resource exhausted", "code": 429, "status": "RESOURCE_EXHAUSTED"}}
+        body = {
+            "error": {"message": "Resource exhausted", "code": 429, "status": "RESOURCE_EXHAUSTED"}
+        }
         err = APIError(code=429, response_json=body)
 
         good = _make_api_response(_valid_verdict_json("approved", "Succeeded on retry.", []))
@@ -243,8 +246,9 @@ class TestRetryBehaviour:
         mock_client = MagicMock()
         mock_client.models.generate_content.side_effect = [err, good]
 
-        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client), patch(
-            "meridian.review.llm_reviewer.time.sleep"
+        with (
+            patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client),
+            patch("meridian.review.llm_reviewer.time.sleep"),
         ):
             result = review({})
 
@@ -254,14 +258,17 @@ class TestRetryBehaviour:
 
     def test_api_error_on_both_calls_raises_runtime_error(self, env):
         """Both calls raise APIError — review() raises RuntimeError with details."""
-        body = {"error": {"message": "Resource exhausted", "code": 429, "status": "RESOURCE_EXHAUSTED"}}
+        body = {
+            "error": {"message": "Resource exhausted", "code": 429, "status": "RESOURCE_EXHAUSTED"}
+        }
         err = APIError(code=429, response_json=body)
 
         mock_client = MagicMock()
         mock_client.models.generate_content.side_effect = [err, err]
 
-        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client), patch(
-            "meridian.review.llm_reviewer.time.sleep"
+        with (
+            patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client),
+            patch("meridian.review.llm_reviewer.time.sleep"),
         ):
             with pytest.raises(RuntimeError) as exc_info:
                 review({})
@@ -274,7 +281,14 @@ class TestRetryBehaviour:
     def test_model_deprecation_error_raises_runtime_error(self, env):
         """Mock ClientError 404 indicating retired model - raised correctly in RuntimeError."""
         from google.genai.errors import ClientError
-        body = {"error": {"message": "models/gemini-2.5-flash is no longer available", "code": 404, "status": "NOT_FOUND"}}
+
+        body = {
+            "error": {
+                "message": "models/gemini-2.5-flash is no longer available",
+                "code": 404,
+                "status": "NOT_FOUND",
+            }
+        }
         err = ClientError(code=404, response_json=body)
 
         mock_client = MagicMock()
@@ -293,10 +307,14 @@ class TestRetryBehaviour:
         body = {"error": {"message": "slow down", "code": 429, "status": "RESOURCE_EXHAUSTED"}}
         good = _make_api_response(_valid_verdict_json("approved", "ok", []))
         mock_client = MagicMock()
-        mock_client.models.generate_content.side_effect = [APIError(code=429, response_json=body), good]
-        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client), patch(
-            "meridian.review.llm_reviewer.time.sleep"
-        ) as sleep:
+        mock_client.models.generate_content.side_effect = [
+            APIError(code=429, response_json=body),
+            good,
+        ]
+        with (
+            patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client),
+            patch("meridian.review.llm_reviewer.time.sleep") as sleep,
+        ):
             review({})
         sleep.assert_called_once_with(2.0)
 
@@ -305,9 +323,10 @@ class TestRetryBehaviour:
         err = APIError(code=503, response_json=body)
         mock_client = MagicMock()
         mock_client.models.generate_content.side_effect = [err, err]
-        with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client), patch(
-            "meridian.review.llm_reviewer.time.sleep"
-        ) as sleep:
+        with (
+            patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client),
+            patch("meridian.review.llm_reviewer.time.sleep") as sleep,
+        ):
             with pytest.raises(RuntimeError, match="UNAVAILABLE"):
                 review({})
         assert sleep.call_count == 1
@@ -316,7 +335,10 @@ class TestRetryBehaviour:
     @pytest.mark.parametrize("code", [400, 401, 403])
     def test_auth_and_request_errors_are_not_retried(self, env, code):
         from google.genai.errors import ClientError
-        err = ClientError(code=code, response_json={"error": {"message": "bad", "code": code, "status": "X"}})
+
+        err = ClientError(
+            code=code, response_json={"error": {"message": "bad", "code": code, "status": "X"}}
+        )
         mock_client = MagicMock()
         mock_client.models.generate_content.side_effect = [err, err]
         with patch("meridian.review.llm_reviewer.genai.Client", return_value=mock_client):
@@ -420,11 +442,16 @@ class TestParseVerdict:
 
     def test_valid_with_issues(self):
         v = _parse_verdict(
-            json.dumps({
-                "status": "changes_requested",
-                "summary": "Some issues.",
-                "issues": [{"text": "Issue A", "severity": "minor"}, {"text": "Issue B", "severity": "minor"}],
-            })
+            json.dumps(
+                {
+                    "status": "changes_requested",
+                    "summary": "Some issues.",
+                    "issues": [
+                        {"text": "Issue A", "severity": "minor"},
+                        {"text": "Issue B", "severity": "minor"},
+                    ],
+                }
+            )
         )
         assert len(v.issues) == 2
         assert v.issues[0].text == "Issue A"
@@ -448,15 +475,11 @@ class TestParseVerdict:
 
     def test_invalid_status_value_raises_value_error(self):
         with pytest.raises(ValueError, match="status"):
-            _parse_verdict(
-                json.dumps({"status": "uncertain", "summary": "x", "issues": []})
-            )
+            _parse_verdict(json.dumps({"status": "uncertain", "summary": "x", "issues": []}))
 
     def test_issues_not_list_raises_value_error(self):
         with pytest.raises(ValueError, match="issues"):
-            _parse_verdict(
-                json.dumps({"status": "approved", "summary": "x", "issues": "oops"})
-            )
+            _parse_verdict(json.dumps({"status": "approved", "summary": "x", "issues": "oops"}))
 
 
 # ---------------------------------------------------------------------------
@@ -520,24 +543,18 @@ class TestEvidenceCheckInUserMessage:
         assert _render_evidence_check([]) == ""
 
     def test_render_demonstrated_shows_checkmark(self):
-        result = _render_evidence_check(
-            [{"command": "pytest tests/ -v", "demonstrated": True}]
-        )
+        result = _render_evidence_check([{"command": "pytest tests/ -v", "demonstrated": True}])
         assert "MENTION" in result
         assert "pytest tests/ -v" in result
 
     def test_render_not_demonstrated_shows_x(self):
-        result = _render_evidence_check(
-            [{"command": "black --check app/", "demonstrated": False}]
-        )
+        result = _render_evidence_check([{"command": "black --check app/", "demonstrated": False}])
         assert "NOT FOUND" in result
         assert "black --check app/" in result
         assert "NOT FOUND" in result
 
     def test_render_header_present(self):
-        result = _render_evidence_check(
-            [{"command": "ruff check .", "demonstrated": False}]
-        )
+        result = _render_evidence_check([{"command": "ruff check .", "demonstrated": False}])
         assert "TEXT EVIDENCE CHECK" in result
 
     def test_render_multiple_commands(self):
@@ -643,7 +660,11 @@ class TestVerdictCeiling:
 
     def test_verdict_not_modified_when_already_changes_requested_or_rejected(self):
         # changes_requested
-        v1 = Verdict(status="changes_requested", summary="Plan violation.", issues=[ScoredIssue("Old issue", "minor")])
+        v1 = Verdict(
+            status="changes_requested",
+            summary="Plan violation.",
+            issues=[ScoredIssue("Old issue", "minor")],
+        )
         payload = {"missing_artifacts": ["implementation_plan.md"]}
         res1 = _apply_verdict_ceiling(v1, payload)
         assert res1.status == "changes_requested"
@@ -651,7 +672,9 @@ class TestVerdictCeiling:
         assert res1.issues[0].text == "Old issue"
 
         # rejected
-        v2 = Verdict(status="rejected", summary="Security risk.", issues=[ScoredIssue("Malware", "critical")])
+        v2 = Verdict(
+            status="rejected", summary="Security risk.", issues=[ScoredIssue("Malware", "critical")]
+        )
         res2 = _apply_verdict_ceiling(v2, payload)
         assert res2.status == "rejected"
         assert len(res2.issues) == 1
@@ -665,7 +688,11 @@ class TestVerdictCeiling:
         assert capped.issues == []
 
     def test_existing_issues_preserved_when_capped(self):
-        v = Verdict(status="approved", summary="Almost perfect.", issues=[ScoredIssue("Warning: undocumented func.", "minor")])
+        v = Verdict(
+            status="approved",
+            summary="Almost perfect.",
+            issues=[ScoredIssue("Warning: undocumented func.", "minor")],
+        )
         payload = {"missing_artifacts": ["task.md"]}
         capped = _apply_verdict_ceiling(v, payload)
         assert capped.status == "changes_requested"
@@ -679,27 +706,46 @@ class TestVerdictCeiling:
         v = Verdict(
             status="approved",
             summary="Approved.",
-            issues=[ScoredIssue("The implementation_plan.md and task.md artifacts were not provided, which prevents...", "critical")]
+            issues=[
+                ScoredIssue(
+                    "The implementation_plan.md and task.md artifacts were not provided, which prevents...",
+                    "critical",
+                )
+            ],
         )
         payload = {"missing_artifacts": ["implementation_plan.md", "task.md"]}
         result = _apply_verdict_ceiling(v, payload)
         assert result.status == "changes_requested"
         assert len(result.issues) == 1
-        assert "Verdict capped at 'changes_requested': implementation_plan.md and task.md were not available" in result.issues[0].text
+        assert (
+            "Verdict capped at 'changes_requested': implementation_plan.md and task.md were not available"
+            in result.issues[0].text
+        )
         assert result.issues[0].severity == "critical"
 
     def test_unrelated_filename_mention_not_filtered(self):
         v = Verdict(
             status="approved",
             summary="Approved.",
-            issues=[ScoredIssue("implementation_plan.md correctly describes the auth flow and matches the code.", "minor")]
+            issues=[
+                ScoredIssue(
+                    "implementation_plan.md correctly describes the auth flow and matches the code.",
+                    "minor",
+                )
+            ],
         )
         payload = {"missing_artifacts": ["implementation_plan.md"]}
         result = _apply_verdict_ceiling(v, payload)
         assert result.status == "changes_requested"
         assert len(result.issues) == 2
-        assert result.issues[0].text == "implementation_plan.md correctly describes the auth flow and matches the code."
-        assert "Verdict capped at 'changes_requested': implementation_plan.md was not available" in result.issues[1].text
+        assert (
+            result.issues[0].text
+            == "implementation_plan.md correctly describes the auth flow and matches the code."
+        )
+        assert (
+            "Verdict capped at 'changes_requested': implementation_plan.md was not available"
+            in result.issues[1].text
+        )
         assert result.issues[1].severity == "critical"
 
     def test_real_unrelated_issue_preserved_alongside_duplicate(self):
@@ -707,16 +753,27 @@ class TestVerdictCeiling:
             status="approved",
             summary="Approved.",
             issues=[
-                ScoredIssue("The implementation_plan.md file is missing from the brain directory.", "critical"),
-                ScoredIssue("Unsafe shell execution with user input was identified in api.py.", "critical"),
-            ]
+                ScoredIssue(
+                    "The implementation_plan.md file is missing from the brain directory.",
+                    "critical",
+                ),
+                ScoredIssue(
+                    "Unsafe shell execution with user input was identified in api.py.", "critical"
+                ),
+            ],
         )
         payload = {"missing_artifacts": ["implementation_plan.md"]}
         result = _apply_verdict_ceiling(v, payload)
         assert result.status == "changes_requested"
         assert len(result.issues) == 2
-        assert result.issues[0].text == "Unsafe shell execution with user input was identified in api.py."
-        assert "Verdict capped at 'changes_requested': implementation_plan.md was not available" in result.issues[1].text
+        assert (
+            result.issues[0].text
+            == "Unsafe shell execution with user input was identified in api.py."
+        )
+        assert (
+            "Verdict capped at 'changes_requested': implementation_plan.md was not available"
+            in result.issues[1].text
+        )
         assert result.issues[1].severity == "critical"
 
 
@@ -724,26 +781,18 @@ class TestVerdictCeiling:
 # TestTaskCompletionContradiction
 # ---------------------------------------------------------------------------
 
+
 class TestTaskCompletionContradiction:
     """Deterministic verification check for task checklist completion contradictions."""
 
     def _dict_checklist(self, items: list[dict]) -> dict:
         """Create a mock serialized tasks dictionary."""
-        return {
-            "title": "Mock Tasks",
-            "sections": [
-                {
-                    "title": "Section 1",
-                    "items": items
-                }
-            ]
-        }
+        return {"title": "Mock Tasks", "sections": [{"title": "Section 1", "items": items}]}
 
     def _obj_checklist(self, items: list[TaskItem]) -> TaskChecklist:
         """Create a mock live TaskChecklist object."""
         return TaskChecklist(
-            title="Mock Tasks",
-            sections=[TaskSection(title="Section 1", items=items)]
+            title="Mock Tasks", sections=[TaskSection(title="Section 1", items=items)]
         )
 
     def test_nested_incomplete_item_detected(self):
@@ -765,12 +814,8 @@ class TestTaskCompletionContradiction:
                             "text": "Parent Task",
                             "status": "done",
                             "children": [
-                                {
-                                    "text": "Child Task",
-                                    "status": "pending",
-                                    "children": []
-                                }
-                            ]
+                                {"text": "Child Task", "status": "pending", "children": []}
+                            ],
                         }
                     ]
                 }
@@ -785,7 +830,9 @@ class TestTaskCompletionContradiction:
         assert _incomplete_task_items(tasks_obj) == []
 
         v = Verdict(status="approved", summary="OK", issues=[])
-        payload = {"tasks": {"sections": [{"items": [{"text": "D", "status": "done", "children": []}]}]}}
+        payload = {
+            "tasks": {"sections": [{"items": [{"text": "D", "status": "done", "children": []}]}]}
+        }
         res = _apply_verdict_ceiling(v, payload)
         assert res.status == "approved"
         assert res.issues == []
@@ -793,14 +840,17 @@ class TestTaskCompletionContradiction:
     def test_ceiling_caps_approved_to_changes_requested_when_incomplete_items_exist(self):
         v = Verdict(status="approved", summary="Approved summary.", issues=[])
         payload = {
-            "tasks": self._dict_checklist([
-                {"text": "Task A", "status": "in_progress", "children": []}
-            ])
+            "tasks": self._dict_checklist(
+                [{"text": "Task A", "status": "in_progress", "children": []}]
+            )
         }
         res = _apply_verdict_ceiling(v, payload)
         assert res.status == "changes_requested"
         assert len(res.issues) == 1
-        assert "Verdict capped at 'changes_requested': the following task checklist items were not completed: '[in_progress] Task A'." in res.issues[0].text
+        assert (
+            "Verdict capped at 'changes_requested': the following task checklist items were not completed: '[in_progress] Task A'."
+            in res.issues[0].text
+        )
         assert res.issues[0].severity == "critical"
 
     def test_existing_near_duplicate_llm_issue_is_filtered(self):
@@ -809,28 +859,35 @@ class TestTaskCompletionContradiction:
             summary="Approved.",
             issues=[
                 ScoredIssue("Database migrations task is in_progress", "moderate"),
-                ScoredIssue("Some unrelated security issue.", "critical")
-            ]
+                ScoredIssue("Some unrelated security issue.", "critical"),
+            ],
         )
         payload = {
-            "tasks": self._dict_checklist([
-                {"text": "Database migrations task", "status": "in_progress", "children": []}
-            ])
+            "tasks": self._dict_checklist(
+                [{"text": "Database migrations task", "status": "in_progress", "children": []}]
+            )
         }
         res = _apply_verdict_ceiling(v, payload)
         assert res.status == "changes_requested"
         # The duplicate issue is filtered out. The unrelated issue is preserved.
         assert len(res.issues) == 2
         assert res.issues[0].text == "Some unrelated security issue."
-        assert "the following task checklist items were not completed: '[in_progress] Database migrations task'" in res.issues[1].text
+        assert (
+            "the following task checklist items were not completed: '[in_progress] Database migrations task'"
+            in res.issues[1].text
+        )
         assert res.issues[1].severity == "critical"
 
     def test_already_changes_requested_verdict_untouched(self):
-        v = Verdict(status="changes_requested", summary="Plan violation", issues=[ScoredIssue("Missing documentation", "minor")])
+        v = Verdict(
+            status="changes_requested",
+            summary="Plan violation",
+            issues=[ScoredIssue("Missing documentation", "minor")],
+        )
         payload = {
-            "tasks": self._dict_checklist([
-                {"text": "Subtask", "status": "pending", "children": []}
-            ])
+            "tasks": self._dict_checklist(
+                [{"text": "Subtask", "status": "pending", "children": []}]
+            )
         }
         res = _apply_verdict_ceiling(v, payload)
         assert res.status == "changes_requested"
@@ -885,11 +942,17 @@ class TestTaskCompletionContradiction:
 # TestTaskNumberReferences
 # ---------------------------------------------------------------------------
 
+
 class TestTaskNumberReferences:
     """Unit tests for the helper function _task_number_references."""
 
     def test_range_through(self):
-        assert _task_number_references("Tasks 4 through 7 are still in progress...") == {"4", "5", "6", "7"}
+        assert _task_number_references("Tasks 4 through 7 are still in progress...") == {
+            "4",
+            "5",
+            "6",
+            "7",
+        }
 
     def test_list_comma(self):
         assert _task_number_references("tasks 4, 5, 6, 7 remain incomplete") == {"4", "5", "6", "7"}
@@ -908,6 +971,7 @@ class TestTaskNumberReferences:
 # TestTaskContradictionHeuristics
 # ---------------------------------------------------------------------------
 
+
 class TestTaskContradictionHeuristics:
     """Integration tests for the task completion contradiction deduplication heuristics."""
 
@@ -915,6 +979,7 @@ class TestTaskContradictionHeuristics:
         import dataclasses
 
         from meridian.parser.task_parser import parse_task_checklist
+
         task_file = tmp_path / "task.md"
         task_file.write_text(content, encoding="utf-8")
         tasks_obj = parse_task_checklist(str(task_file))
@@ -935,12 +1000,20 @@ class TestTaskContradictionHeuristics:
         v = Verdict(
             status="approved",
             summary="Approved.",
-            issues=[ScoredIssue("Tasks 4 through 7 are still in progress and not complete, contradicting the walkthrough claim of full completion.", "moderate")]
+            issues=[
+                ScoredIssue(
+                    "Tasks 4 through 7 are still in progress and not complete, contradicting the walkthrough claim of full completion.",
+                    "moderate",
+                )
+            ],
         )
         res = _apply_verdict_ceiling(v, payload)
         assert res.status == "changes_requested"
         assert len(res.issues) == 1
-        assert "Verdict capped at 'changes_requested': the following task checklist items were not completed:" in res.issues[0].text
+        assert (
+            "Verdict capped at 'changes_requested': the following task checklist items were not completed:"
+            in res.issues[0].text
+        )
         assert res.issues[0].severity == "critical"
 
     def test_unrelated_issue_mentioning_task_not_filtered(self, tmp_path):
@@ -954,13 +1027,16 @@ class TestTaskContradictionHeuristics:
         v = Verdict(
             status="approved",
             summary="Approved.",
-            issues=[ScoredIssue(unrelated_issue, "critical")]
+            issues=[ScoredIssue(unrelated_issue, "critical")],
         )
         res = _apply_verdict_ceiling(v, payload)
         assert res.status == "changes_requested"
         assert len(res.issues) == 2
         assert res.issues[0].text == unrelated_issue
-        assert "Verdict capped at 'changes_requested': the following task checklist items were not completed:" in res.issues[1].text
+        assert (
+            "Verdict capped at 'changes_requested': the following task checklist items were not completed:"
+            in res.issues[1].text
+        )
         assert res.issues[1].severity == "critical"
 
     def test_word_overlap_only_filtered(self, tmp_path):
@@ -974,14 +1050,15 @@ class TestTaskContradictionHeuristics:
         payload = self._get_payload_for_tasks_content(tmp_path, content)
         llm_issue = "The database schema migrations, extraction pipeline integration, and operations API work remain in progress and were not finished."
         v = Verdict(
-            status="approved",
-            summary="Approved.",
-            issues=[ScoredIssue(llm_issue, "moderate")]
+            status="approved", summary="Approved.", issues=[ScoredIssue(llm_issue, "moderate")]
         )
         res = _apply_verdict_ceiling(v, payload)
         assert res.status == "changes_requested"
         assert len(res.issues) == 1
-        assert "Verdict capped at 'changes_requested': the following task checklist items were not completed:" in res.issues[0].text
+        assert (
+            "Verdict capped at 'changes_requested': the following task checklist items were not completed:"
+            in res.issues[0].text
+        )
         assert res.issues[0].severity == "critical"
 
     def test_vague_issue_not_filtered(self, tmp_path):
@@ -993,15 +1070,16 @@ class TestTaskContradictionHeuristics:
         payload = self._get_payload_for_tasks_content(tmp_path, content)
         vague_issue = "Some work seems incomplete."
         v = Verdict(
-            status="approved",
-            summary="Approved.",
-            issues=[ScoredIssue(vague_issue, "minor")]
+            status="approved", summary="Approved.", issues=[ScoredIssue(vague_issue, "minor")]
         )
         res = _apply_verdict_ceiling(v, payload)
         assert res.status == "changes_requested"
         assert len(res.issues) == 2
         assert res.issues[0].text == vague_issue
-        assert "Verdict capped at 'changes_requested': the following task checklist items were not completed:" in res.issues[1].text
+        assert (
+            "Verdict capped at 'changes_requested': the following task checklist items were not completed:"
+            in res.issues[1].text
+        )
         assert res.issues[1].severity == "critical"
 
     def test_no_llm_issue_regression(self, tmp_path):
@@ -1011,15 +1089,14 @@ class TestTaskContradictionHeuristics:
             "- [/] Task 4: Database Schema Migrations & Backfill (alembic, models)\n"
         )
         payload = self._get_payload_for_tasks_content(tmp_path, content)
-        v = Verdict(
-            status="approved",
-            summary="Approved.",
-            issues=[]
-        )
+        v = Verdict(status="approved", summary="Approved.", issues=[])
         res = _apply_verdict_ceiling(v, payload)
         assert res.status == "changes_requested"
         assert len(res.issues) == 1
-        assert "Verdict capped at 'changes_requested': the following task checklist items were not completed:" in res.issues[0].text
+        assert (
+            "Verdict capped at 'changes_requested': the following task checklist items were not completed:"
+            in res.issues[0].text
+        )
         assert res.issues[0].severity == "critical"
 
 
@@ -1027,49 +1104,64 @@ class TestTaskContradictionHeuristics:
 # TestOverallSeverityAndValidation
 # ---------------------------------------------------------------------------
 
+
 class TestOverallSeverityAndValidation:
     """Tests deterministic overall severity calculation and parse validation rules."""
 
     def test_overall_severity_rejected(self):
         from meridian.review.llm_reviewer import _compute_overall_severity
+
         v = Verdict(status="rejected", summary="Fail", issues=[ScoredIssue("Sec", "minor")])
         assert _compute_overall_severity(v) == "critical"
 
     def test_overall_severity_critical_override(self):
         from meridian.review.llm_reviewer import _compute_overall_severity
+
         v = Verdict(status="approved", summary="Fine", issues=[ScoredIssue("Sec", "critical")])
         assert _compute_overall_severity(v) == "critical"
 
-        v2 = Verdict(status="changes_requested", summary="Fine", issues=[ScoredIssue("Sec", "critical")])
+        v2 = Verdict(
+            status="changes_requested", summary="Fine", issues=[ScoredIssue("Sec", "critical")]
+        )
         assert _compute_overall_severity(v2) == "critical"
 
     def test_overall_severity_changes_requested_moderate(self):
         from meridian.review.llm_reviewer import _compute_overall_severity
-        v = Verdict(status="changes_requested", summary="Fine", issues=[ScoredIssue("Sec", "moderate")])
+
+        v = Verdict(
+            status="changes_requested", summary="Fine", issues=[ScoredIssue("Sec", "moderate")]
+        )
         assert _compute_overall_severity(v) == "moderate"
 
     def test_overall_severity_changes_requested_minor(self):
         from meridian.review.llm_reviewer import _compute_overall_severity
-        v = Verdict(status="changes_requested", summary="Fine", issues=[ScoredIssue("Sec", "minor")])
+
+        v = Verdict(
+            status="changes_requested", summary="Fine", issues=[ScoredIssue("Sec", "minor")]
+        )
         assert _compute_overall_severity(v) == "minor"
 
     def test_overall_severity_changes_requested_fallback(self):
         from meridian.review.llm_reviewer import _compute_overall_severity
+
         v = Verdict(status="changes_requested", summary="Fine", issues=[])
         assert _compute_overall_severity(v) == "moderate"
 
     def test_overall_severity_approved_none(self):
         from meridian.review.llm_reviewer import _compute_overall_severity
+
         v = Verdict(status="approved", summary="Fine", issues=[])
         assert _compute_overall_severity(v) == "none"
 
     def test_overall_severity_approved_minor(self):
         from meridian.review.llm_reviewer import _compute_overall_severity
+
         v = Verdict(status="approved", summary="Fine", issues=[ScoredIssue("Style", "minor")])
         assert _compute_overall_severity(v) == "minor"
 
     def test_parse_verdict_validation_empty_issues(self):
         from meridian.review.llm_reviewer import _parse_verdict
+
         # Valid approved
         v = _parse_verdict('{"status": "approved", "summary": "Approved summary", "issues": []}')
         assert v.status == "approved"
@@ -1095,10 +1187,10 @@ class TestReviewProviderInterface:
             assert provider.api_key == "AIzaSyFakeKey"
             assert provider.model_name == "gemini-3.1-flash-lite"
             mock_client.assert_called_once()
-            options=mock_client.call_args.kwargs
-            assert options["api_key"]=="AIzaSyFakeKey"
-            assert options["http_options"].timeout==30000
-            assert options["http_options"].retry_options.attempts==1
+            options = mock_client.call_args.kwargs
+            assert options["api_key"] == "AIzaSyFakeKey"
+            assert options["http_options"].timeout == 30000
+            assert options["http_options"].retry_options.attempts == 1
 
     def test_get_provider_unknown(self):
         with pytest.raises(RuntimeError) as exc_info:
@@ -1121,18 +1213,24 @@ class TestReviewProviderInterface:
     def test_missing_api_key_raises_runtime_error(self, monkeypatch):
         monkeypatch.delenv("GEMINI_API_KEY", raising=False)
         with patch("google.genai.Client") as mock_client:
-            with pytest.raises(RuntimeError, match="GEMINI_API_KEY environment variable is not set"):
+            with pytest.raises(
+                RuntimeError, match="GEMINI_API_KEY environment variable is not set"
+            ):
                 get_provider("gemini")
             mock_client.assert_not_called()
 
     def test_review_uses_injected_provider(self):
         class FakeProvider(ReviewProvider):
             api_key_env_var = "FAKE_API_KEY"
+
             @property
             def model_name(self) -> str:
                 return "fake-model"
+
             def call_llm(self, user_message: str) -> str:
-                return '{"status": "approved", "summary": "Approved by fake provider", "issues": []}'
+                return (
+                    '{"status": "approved", "summary": "Approved by fake provider", "issues": []}'
+                )
 
         fake_provider = FakeProvider(api_key="fake")
         payload = {}
@@ -1143,21 +1241,18 @@ class TestReviewProviderInterface:
     def test_shared_correctness_logic_runs_with_injected_provider(self):
         class FakeProvider(ReviewProvider):
             api_key_env_var = "FAKE_API_KEY"
+
             @property
             def model_name(self) -> str:
                 return "fake-model"
+
             def call_llm(self, user_message: str) -> str:
-                return '{"status": "approved", "summary": "Approved by fake provider", "issues": []}'
+                return (
+                    '{"status": "approved", "summary": "Approved by fake provider", "issues": []}'
+                )
 
         fake_provider = FakeProvider(api_key="fake")
-        payload = {
-            "missing_artifacts": ["implementation_plan.md"]
-        }
+        payload = {"missing_artifacts": ["implementation_plan.md"]}
         result = review(payload, provider=fake_provider)
         assert result.status == "changes_requested"
         assert result.overall_severity == "critical"
-
-
-
-
-

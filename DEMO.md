@@ -32,6 +32,6 @@ Open `http://127.0.0.1:8765`.
 ## CLI-Only Alternative
 
 ```sh
-python -S -m meridian.offline examples/demo/export-hidden-failure --format plain
-python -S -m meridian.offline examples/demo/payment-retry-success --junit examples/demo/payment-retry-success/junit-payments.xml --format plain
+python -S -m meridian.offline meridian/demo/export-hidden-failure --format plain
+python -S -m meridian.offline meridian/demo/payment-retry-success --junit meridian/demo/payment-retry-success/junit-payments.xml --format plain
 ```

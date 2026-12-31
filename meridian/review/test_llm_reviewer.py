@@ -19,25 +19,24 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from google.genai.errors import APIError
+
+from meridian.parser.task_parser import TaskChecklist, TaskItem, TaskSection, TaskStatus
 from meridian.review.llm_reviewer import (
     MODEL_NAME,
-    Verdict,
+    GeminiProvider,
+    ReviewProvider,
     ScoredIssue,
+    Verdict,
+    _apply_verdict_ceiling,
     _build_user_message,
+    _incomplete_task_items,
     _parse_verdict,
     _render_evidence_check,
-    _apply_verdict_ceiling,
-    _incomplete_task_items,
     _task_number_references,
-    review,
-    ReviewProvider,
-    GeminiProvider,
     get_provider,
+    review,
 )
-from meridian.parser.task_parser import TaskChecklist, TaskSection, TaskItem, TaskStatus
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -855,6 +854,7 @@ class TestTaskCompletionContradiction:
         dataclasses.asdict() of a real parsed TaskChecklist object.
         """
         import dataclasses
+
         from meridian.parser.task_parser import parse_task_checklist
 
         # Write a dummy task.md content
@@ -913,6 +913,7 @@ class TestTaskContradictionHeuristics:
 
     def _get_payload_for_tasks_content(self, tmp_path, content: str) -> dict:
         import dataclasses
+
         from meridian.parser.task_parser import parse_task_checklist
         task_file = tmp_path / "task.md"
         task_file.write_text(content, encoding="utf-8")

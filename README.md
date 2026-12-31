@@ -1,5 +1,11 @@
 # Meridian
 
+![Meridian demo: overview, Inspect contradiction, highlighted walkthrough.md:6, evidence explorer, evaluation lab](examples/screenshots/demo.gif)
+
+[![CI](https://github.com/anuraag45/Meridian/actions/workflows/test.yml/badge.svg)](https://github.com/anuraag45/Meridian/actions/workflows/test.yml)
+![Tests: 533 Python + 13 JS](https://img.shields.io/badge/tests-533%20python%20%2B%2013%20js-brightgreen)
+![Python 3.10 | 3.11](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)
+
 **Meridian checks whether an AI coding agent's completion claims are supported by its own artifacts and evidence.**
 
 Coding agents write confident walkthroughs. Sometimes they claim *"all tasks are complete"* while leaving checklist items unchecked, paraphrasing away planned requirements, or quietly skipping the test suite. Meridian cross-checks `implementation_plan.md`, `task.md`, and `walkthrough.md` to catch contradictions, missing requirements, unverified claims, and suspicious test transcripts—before a human approves or pushes the change.
@@ -63,27 +69,73 @@ conversation directory (plan, task, walkthrough) + optional JUnit XML
 ### Offline inspection (zero external dependencies)
 
 ```sh
-python -m meridian.offline examples/demo/export-hidden-failure --format plain
-python -m meridian.offline examples/demo/payment-retry-success --junit examples/demo/payment-retry-success/junit-payments.xml --format json
+python -m meridian.offline meridian/demo/export-hidden-failure --format plain
+python -m meridian.offline meridian/demo/payment-retry-success --junit meridian/demo/payment-retry-success/junit-payments.xml --format json
 ```
 
 Exit `1` is intentional for offline inspections because Meridian never approves changes without human or CI confirmation. Supported formats: `plain`, `json`, `markdown`, `html`.
 
-### Full CLI (install `requirements.txt` for LLM review & Markdown-it parsers)
+### Full CLI (installs the `meridian` command with LLM review & Markdown-it parsers)
 
 ```sh
 python -m venv .venv
 # PowerShell: .\.venv\Scripts\Activate.ps1
 # POSIX:      source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install .          # add [dev] for pytest, ruff and mypy
 
-python -m meridian.cli serve --demo
+meridian --help
+meridian serve --demo            # same as: python -m meridian.cli serve --demo
 python -m meridian.cli serve --base-dir path/to/conversations --port 8765
-python -m meridian.cli dashboard --base-dir examples/demo --output local-review.html
-python -m meridian.cli review --base-dir examples/demo --conversation-id payment-retry-success --no-loop
+python -m meridian.cli dashboard --base-dir meridian/demo --output local-review.html
+python -m meridian.cli review --base-dir meridian/demo --conversation-id payment-retry-success --no-loop
 python -m meridian.cli history --conversation-id export-hidden-failure --limit 10
 python -m meridian.cli history --conversation-id export-hidden-failure --compare
 ```
+
+### Docker
+
+```sh
+docker build -t meridian .
+docker run --rm -p 127.0.0.1:8765:8765 meridian
+```
+
+Then open `http://127.0.0.1:8765`. The image runs `meridian serve --demo` as a non-root user. Inside a container the server must bind all interfaces so the published port is reachable, so the Dockerfile passes `--host 0.0.0.0`. Source and CLI users keep the default loopback bind. Always publish the port on `127.0.0.1` as shown, because the dashboard has no authentication. Requests still need a `localhost`, `127.0.0.1` or `[::1]` Host header, and the settings API reports `bind_localhost_only: false` when the bind address is not loopback. The Dockerfile has been linted but not yet built in CI.
+
+### GitHub Action
+
+Run Meridian on the agent artifacts in a pull request and get one sticky comment (updated on every push) plus a job summary:
+
+```yaml
+name: Meridian review
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  meridian:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anuraag45/Meridian@main   # pin a tag or SHA in real use
+        with:
+          path: docs/agent-run            # folder with implementation_plan.md, task.md, walkthrough.md
+          # gemini-api-key: ${{ secrets.GEMINI_API_KEY }}   # optional
+          fail-on: none
+```
+
+| Input | Default | Meaning |
+|---|---|---|
+| `path` | auto-discover | Folder holding the three artifacts. Must be inside `GITHUB_WORKSPACE` (absolute paths, `..` and symlink escapes are rejected) |
+| `junit` | none | Space-separated JUnit XML paths, relative to and inside `GITHUB_WORKSPACE`; names cannot contain spaces (offline mode; imported as unauthenticated evidence) |
+| `gemini-api-key` | none | Optional secret. Empty runs the deterministic offline inspection with no network call |
+| `comment` | `true` | Post or update the sticky PR comment |
+| `fail-on` | `none` | `none`, `minor`, `moderate`, `critical` (highest issue severity) or `not-approved` |
+
+Outputs: `verdict`, `exit-code`, `report-path`. The offline inspection exits `1` on purpose because it never approves a change, so the action does not fail on that exit code alone. It fails only when `fail-on` is met or the tool itself fails (exit `2`). Every report states `execution_verified: false`: text and imported files never prove a test ran.
+
+Notes: pass the key only through the `gemini-api-key` input from a repository secret. Pull requests from forks get a read-only token, so the comment step skips with a notice and the report stays in the job summary. This repository uses the action in `.github/workflows/meridian-review.yml`.
 
 Exit codes for `review`: **0** approved, **1** changes requested / rejected / missing conversation, **2** tool or provider failure (deterministic findings are still emitted).
 

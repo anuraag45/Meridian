@@ -19,11 +19,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from meridian.cli import main, _artifact_indicator
+from meridian.cli import _artifact_indicator, main
 from meridian.discovery.brain_locator import ConversationArtifacts
-from meridian.review.llm_reviewer import Verdict, ScoredIssue
 from meridian.persistence.store import ReviewRecord
-
+from meridian.review.llm_reviewer import ScoredIssue, Verdict
 
 # ---------------------------------------------------------------------------
 # Shared helpers
@@ -691,11 +690,11 @@ class TestCliInteractiveSession:
         """Approved verdict (exit 0) should print lists again and loop back to input."""
         # Loop back twice: select '1' (approved), select '2' (approved), select 'q' (exit 0).
         inputs = iter(["1", "2", "q"])
-        
+
         with patch("meridian.cli._run_review_for_conversation", return_value=0) as mock_review, \
              patch("builtins.input", side_effect=inputs):
             exit_code = main(["menu"])
-            
+
         assert exit_code == 0
         assert mock_review.call_count == 2
         # list_conversations should be called for each loop iteration (3 total: 2 reviews + 1 final quit)
@@ -708,11 +707,11 @@ class TestCliInteractiveSession:
         """Changes requested or rejected verdict (exit 1) should print lists and loop back."""
         # Loop back twice: select '1' (exit 1), select '2' (exit 1), select 'q' (exit 0).
         inputs = iter(["1", "2", "q"])
-        
+
         with patch("meridian.cli._run_review_for_conversation", return_value=1) as mock_review, \
              patch("builtins.input", side_effect=inputs):
             exit_code = main(["menu"])
-            
+
         assert exit_code == 0
         assert mock_review.call_count == 2
         assert mock_list.call_count == 3
@@ -723,11 +722,11 @@ class TestCliInteractiveSession:
         """Tool/LLM failure (exit 2) must exit the interactive session immediately."""
         # Input '1' (which returns exit code 2). We provide another '2' just in case it didn't exit.
         inputs = iter(["1", "2"])
-        
+
         with patch("meridian.cli._run_review_for_conversation", return_value=2) as mock_review, \
              patch("builtins.input", side_effect=inputs):
             exit_code = main(["menu"])
-            
+
         assert exit_code == 2
         assert mock_review.call_count == 1
         assert mock_list.call_count == 1
@@ -745,15 +744,15 @@ class TestCliInteractiveSession:
     def test_review_command_chains_into_session_afterward(self, capsys):
         """'review' command with valid conversation ID reviews first then chains into menu loop."""
         conv = _make_conv("conv-spec")
-        
+
         inputs = iter(["q"])  # session loop will immediately quit on 'q'
-        
+
         with patch("meridian.cli.get_conversation_by_id", return_value=conv) as mock_by_id, \
              patch("meridian.cli._run_review_for_conversation", return_value=0) as mock_review, \
              patch("meridian.cli.list_conversations", return_value=[conv]) as mock_list, \
              patch("builtins.input", side_effect=inputs):
             exit_code = main(["review", "--conversation-id", "conv-spec"])
-            
+
         assert exit_code == 0
         mock_by_id.assert_called_once()
         mock_review.assert_called_once_with(conv)
@@ -763,12 +762,12 @@ class TestCliInteractiveSession:
     def test_history_command_chains_into_session_afterward(self, capsys):
         """'history' command displays history then chains into menu loop."""
         inputs = iter(["q"])
-        
+
         with patch("meridian.cli.get_history", return_value=[]) as mock_get_history, \
              patch("meridian.cli.list_conversations", return_value=[]) as mock_list, \
              patch("builtins.input", side_effect=inputs):
             exit_code = main(["history"])
-            
+
         assert exit_code == 1  # empty conversation list returns 1 inside session loop
         mock_get_history.assert_called_once()
         mock_list.assert_called_once()
@@ -879,7 +878,16 @@ class TestCliNonInteractiveAndNoLoop:
              patch("meridian.cli.get_history", return_value=[]):
             # Should run without raising AttributeError
             exit_code = main(["history"])
-        
+
         assert exit_code == 0
 
 
+
+
+def test_version_flag_prints_package_version(capsys):
+    from meridian import __version__
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == f"meridian {__version__}"

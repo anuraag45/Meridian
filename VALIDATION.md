@@ -46,7 +46,7 @@ Reproduced defects on `a05588d` before modifying engine code:
 
 ## 3. Verification & Safety Checks
 
-- **Tests:** At Phase 2 validation the suite ran on CPython 3.10.22 and CPython 3.11.18 (435 tests: 411 Phase 1 + 24 Phase 2). The current suite has 509 tests (`python -m pytest -q`); CI runs it on Python 3.10 and 3.11 across Linux, Windows and macOS.
+- **Tests:** At Phase 2 validation the suite ran on CPython 3.10.22 and CPython 3.11.18 (435 tests: 411 Phase 1 + 24 Phase 2). The current suite has 533 Python tests (`python -m pytest -q`) plus 13 jsdom dashboard tests (`npm test`); CI runs it on Python 3.10 and 3.11 across Linux, Windows and macOS.
 - **Playwright (Edge headless):** Tested all 7 views, theme toggle, hero jump-to-line highlight, filter chips, conversation selector, keyboard shortcut `1`, zero console/page errors, zero horizontal overflow at `1280×900`, `768×1024`, and `390×844`.
 - **Real database integrity:** Verified `~/.meridian/history.db` SHA-256 unchanged (`5762663117b5982b4bcbab5041847843d5a9b9384410e97d5f436e0bdc91ea76`, 3,459 rows, 303,104 bytes).
 - **Live LLM calls:** None performed (requires explicit `--confirm-live-calls`).

@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import dataclasses
 
-
 from meridian.parser.plan_parser import ImplementationPlan
 from meridian.parser.walkthrough_parser import (
     Walkthrough,
@@ -28,7 +27,6 @@ from meridian.review.evidence_checker import (
     extract_verification_commands,
     find_unparseable_entries,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixture helpers

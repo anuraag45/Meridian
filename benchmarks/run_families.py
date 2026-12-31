@@ -1,12 +1,12 @@
 """Rescore archived and family splits with the same engine and labels."""
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import subprocess
 import sys
+from datetime import datetime, timezone
+from pathlib import Path
 
-from build_cases import family_split, _check_leakage
-from run_benchmark import evaluate_split, _verify_frozen
+from build_cases import _check_leakage, family_split
+from run_benchmark import _verify_frozen, evaluate_split
 
 base = Path(__file__).resolve().parent
 root = base.parent
@@ -22,7 +22,7 @@ if __name__ == "__main__":
                   python=sys.version.split()[0], mode="always approving stub, retrospective",
                   commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip(),
                   original_overlaps=_check_leakage(*archive), family_overlaps=_check_leakage(dev, held))
-    for name, rows in zip(("original_dev", "original_heldout", "family_dev", "family_heldout"), [*archive, dev, held]):
+    for name, rows in zip(("original_dev", "original_heldout", "family_dev", "family_heldout"), [*archive, dev, held], strict=False):
         result = evaluate_split(rows, root)
         report[name] = dict(ids=[c["id"] for c in rows], result=result)
         print(name, len(rows), result["approval"]["accuracy"], result["failure_count"])

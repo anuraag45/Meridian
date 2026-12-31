@@ -1,0 +1,14 @@
+{
+  "name": "meridian-dashboard-tests",
+  "private": true,
+  "description": "Browser-behavior tests for the Meridian dashboard (meridian/web/app.js) using jsdom.",
+  "scripts": {
+    "test": "node tests/js/run.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}

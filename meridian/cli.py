@@ -24,6 +24,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from meridian import __version__
 from meridian.discovery.brain_locator import (
     ConversationArtifacts,
     get_conversation_by_id,
@@ -85,7 +86,7 @@ def _run_review_for_conversation(conv: ConversationArtifacts, fmt="terminal", ex
         print(f"Reading artifacts for {clean(conv.conversation_id)}…", file=sys.stderr)
     ctx = build_review_context(conv)
 
-    if expected and ctx.inspection.digest != expected:
+    if expected and ctx.inspection is not None and ctx.inspection.digest != expected:
         print("Artifacts differ from the selected snapshot.", file=sys.stderr)
         return 1
     # 2. If all three artifacts are missing, exit 1 without calling LLM.
@@ -371,6 +372,7 @@ def main(args_list: list[str] | None = None) -> int:
         effective = ["menu"]
 
     parser = argparse.ArgumentParser(description="Meridian: AI Code-Review and Governance System")
+    parser.add_argument("--version", action="version", version=f"meridian {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # "review" subcommand — review a specific or latest conversation.

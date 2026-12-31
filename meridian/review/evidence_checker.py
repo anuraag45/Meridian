@@ -636,7 +636,7 @@ def _is_demonstrated(cmd: str, wt_text: str) -> bool:
     return item.state == "output_supplied" and not item.suspicious
 
 
-def extract_verification_commands(plan: "ImplementationPlan | None") -> list[str]:
+def extract_verification_commands(plan: ImplementationPlan | None) -> list[str]:
     if plan is None or not plan.verification_plan:
         return []
     raw: list[str] = []
@@ -646,7 +646,7 @@ def extract_verification_commands(plan: "ImplementationPlan | None") -> list[str
     return _deduplicate([cmd for cmd in raw if cmd])
 
 
-def find_unparseable_entries(plan: "ImplementationPlan | None") -> list[str]:
+def find_unparseable_entries(plan: ImplementationPlan | None) -> list[str]:
     if plan is None or not plan.verification_plan:
         return []
     unparseable: list[str] = []
@@ -658,7 +658,7 @@ def find_unparseable_entries(plan: "ImplementationPlan | None") -> list[str]:
     return _deduplicate(unparseable)
 
 
-def collect_walkthrough_text(walkthrough: "Walkthrough | None") -> str:
+def collect_walkthrough_text(walkthrough: Walkthrough | None) -> str:
     if walkthrough is None:
         return ""
     parts: list[str] = []
@@ -676,8 +676,8 @@ def collect_walkthrough_text(walkthrough: "Walkthrough | None") -> str:
 
 
 def check_verification_evidence(
-    plan: "ImplementationPlan | None",
-    walkthrough: "Walkthrough | None",
+    plan: ImplementationPlan | None,
+    walkthrough: Walkthrough | None,
 ) -> list[EvidenceItem]:
     commands = extract_verification_commands(plan)
     if not commands:

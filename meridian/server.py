@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
-import subprocess
 import sys
 import threading
 import webbrowser
@@ -21,6 +20,7 @@ from collections import Counter
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 from meridian.discovery.brain_locator import get_conversation_by_id, list_conversations
@@ -32,8 +32,12 @@ from meridian.review.provenance import MAX_REPORT_BYTES, import_junit_xml, parse
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WEB_DIR = Path(__file__).resolve().parent / "web"
-DEMO_DIR = REPO_ROOT / "examples" / "demo"
+DEMO_DIR = Path(__file__).resolve().parent / "demo"
 BENCH_DIR = REPO_ROOT / "benchmarks"
+BENCH_UNAVAILABLE = (
+    "Benchmarks are only available from a source checkout of the Meridian repository; "
+    "the benchmarks/ directory is not part of the installed package."
+)
 
 DEMO_LABELS = {
     "export-hidden-failure": {
@@ -163,9 +167,10 @@ def _demo_seed_history() -> list[dict]:
 class MeridianState:
     """Thread-safe shared application state for the local web server."""
 
-    def __init__(self, base_dir: Path, *, demo: bool = False):
+    def __init__(self, base_dir: Path, *, demo: bool = False, host: str = "127.0.0.1"):
         self.base_dir = base_dir.resolve()
         self.demo = demo
+        self.host = host
         self.lock = threading.Lock()
         self.uploaded_junit: dict[str, list] = {}
         self.last_benchmark: dict | None = None
@@ -334,6 +339,8 @@ class MeridianState:
         }
 
     def get_benchmarks_payload(self) -> dict:
+        if not BENCH_DIR.is_dir():
+            return {"manifest": None, "runs": {}, "challenge": None, "message": BENCH_UNAVAILABLE}
         manifest = None
         mp = BENCH_DIR / "FROZEN_MANIFEST.json"
         if mp.is_file():
@@ -359,7 +366,7 @@ class MeridianState:
     def run_benchmark_now(self) -> dict:
         from benchmarks.run_benchmark import evaluate_split
 
-        out = {
+        out: dict[str, Any] = {
             "label": "phase2-fresh-run",
             "root": str(REPO_ROOT),
             "python": sys.version.split()[0],
@@ -395,7 +402,7 @@ class MeridianState:
             "python_version": sys.version,
             "prompt_version": PROMPT_VERSION,
             "security": {
-                "bind_localhost_only": True,
+                "bind_localhost_only": self.host in _LOCAL_HOSTS,
                 "command_execution_disabled": True,
                 "xml_dtd_entity_blocked": True,
                 "test_db_isolation_guard": True,
@@ -514,8 +521,8 @@ def make_handler(state: MeridianState):
                 else:
                     self._send_json(detail)
             elif path == "/api/history":
-                cid = qs.get("conversation_id", [None])[0]
-                self._send_json(state.get_history_payload(cid))
+                query_cid = qs.get("conversation_id", [None])[0]
+                self._send_json(state.get_history_payload(query_cid))
             elif path.startswith("/api/history/"):
                 cid = path[len("/api/history/") :]
                 self._send_json(state.get_history_payload(cid))
@@ -534,6 +541,9 @@ def make_handler(state: MeridianState):
             parsed = urlparse(self.path)
             path = unquote(parsed.path)
             if path == "/api/benchmarks/run":
+                if not BENCH_DIR.is_dir():
+                    self._send_json({"error": BENCH_UNAVAILABLE}, HTTPStatus.NOT_FOUND)
+                    return
                 try:
                     self._send_json(state.run_benchmark_now())
                 except Exception as exc:
@@ -580,7 +590,7 @@ def create_server(
     port: int = 8765,
 ) -> ThreadingHTTPServer:
     target_dir = DEMO_DIR if demo else (base_dir or Path.home() / ".gemini" / "antigravity" / "brain")
-    state = MeridianState(target_dir, demo=demo)
+    state = MeridianState(target_dir, demo=demo, host=host)
     return ThreadingHTTPServer((host, port), make_handler(state))
 
 

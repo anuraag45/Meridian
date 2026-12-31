@@ -58,7 +58,6 @@ import sys
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
-
 # ---------------------------------------------------------------------------
 # Data model
 # ---------------------------------------------------------------------------
@@ -193,7 +192,7 @@ def _extract_inline_text(inline_token: Token) -> str:
         elif ct == "link_open":
             inside_link = True
             link_text_buf = []
-            link_href = (child.attrs or {}).get("href", "") if child.attrs else ""
+            link_href = str((child.attrs or {}).get("href", "")) if child.attrs else ""
         elif ct == "link_close":
             inside_link = False
             parts.append(f"[{''.join(link_text_buf)}]({link_href})")

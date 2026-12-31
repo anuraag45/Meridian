@@ -45,3 +45,5 @@ htmlcov/
 *.sqlite3
 *.pem
 *.key
+
+node_modules/

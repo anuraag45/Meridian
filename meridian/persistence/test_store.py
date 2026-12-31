@@ -20,8 +20,7 @@ from meridian.persistence.store import (
     get_history,
     save_review,
 )
-from meridian.review.llm_reviewer import Verdict, ScoredIssue
-
+from meridian.review.llm_reviewer import ScoredIssue, Verdict
 
 # ---------------------------------------------------------------------------
 # Test store/persistence logic
@@ -224,7 +223,7 @@ class TestPersistenceStore:
 
         # Record "conv-new" (index 0 because ordered DESC by timestamp, or let's verify by conversation_id)
         conv_map = {r.conversation_id: r for r in records}
-        
+
         # New record should have overall_severity == "none"
         assert conv_map["conv-new"].overall_severity == "none"
         assert conv_map["conv-new"].issues == []

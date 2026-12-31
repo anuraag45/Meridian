@@ -25,7 +25,6 @@ from meridian.review.context_builder import (
     to_llm_payload,
 )
 
-
 # ---------------------------------------------------------------------------
 # Minimal valid artifact content
 # ---------------------------------------------------------------------------

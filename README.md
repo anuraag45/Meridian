@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/anuraag45/Meridian/actions/workflows/test.yml/badge.svg)](https://github.com/anuraag45/Meridian/actions/workflows/test.yml)
 ![Python 3.10 | 3.11](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Meridian is a local-first tool with tests and CI. It checks whether an AI coding agent's completion claims are supported by its artifacts and evidence.**
 
